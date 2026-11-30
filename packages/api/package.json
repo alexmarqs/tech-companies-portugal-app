@@ -22,8 +22,8 @@
     "@tech-companies-portugal/core": "workspace:*",
     "@tech-companies-portugal/db": "workspace:*",
     "@tech-companies-portugal/security": "workspace:*",
-    "@upstash/ratelimit": "^2.2.0",
-    "@upstash/redis": "^1.39.0",
+    "@upstash/ratelimit": "^2.2.4",
+    "@upstash/redis": "^1.41.1",
     "hono": "^4.13.13",
     "zod": "^4.3.6"
   },
