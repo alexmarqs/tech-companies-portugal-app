@@ -2,8 +2,8 @@ import { AccentHeading } from "@/components/AccentHeading";
 import CompaniesList from "@/components/CompaniesList";
 import { CompaniesListSkeleton } from "@/components/CompaniesListSkeleton";
 import { JsonLdScript } from "@/components/JsonLdScript";
-import { NotificationsSideSection } from "@/components/NotificationsSideSection";
 import { PageBreadcrumb } from "@/components/PageBreadcrumb";
+import { WeeklyDigestBanner } from "@/components/WeeklyDigestBanner";
 import {
   generateBreadcrumbJsonLd,
   generateItemListJsonLd,
@@ -133,7 +133,7 @@ export default async function LocationPage({
           <Suspense fallback={<CompaniesListSkeleton />}>
             <CompaniesList allCompanies={filteredCompanies} isDedicatedPage />
           </Suspense>
-          <NotificationsSideSection variant="compact" className="mt-2" />
+          <WeeklyDigestBanner className="mt-6 mb-12" />
         </div>
       </div>
     </section>

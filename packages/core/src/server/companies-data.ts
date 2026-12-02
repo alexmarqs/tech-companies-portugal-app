@@ -26,7 +26,7 @@ export const getParsedCompaniesData = cache(
 
       return buildCompaniesCatalog(rows);
     },
-    ["companies-db"],
+    ["companies-db-v2"],
     { revalidate: 86400, tags: [COMPANIES_DATA_TAG] }, // 1 day
   ),
 );

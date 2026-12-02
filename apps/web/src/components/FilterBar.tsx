@@ -1,7 +1,9 @@
 "use client";
 
+import { scrollToResults } from "@/lib/scroll-to-results";
+import { COMPANY_SORTS, type CompanySort } from "@/lib/search-params";
 import { cn } from "@/lib/utils";
-import { MapPin, Search, Shapes, X } from "lucide-react";
+import { ArrowDownWideNarrow, MapPin, Search, Shapes, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useSearchQueryParams } from "../hooks/useSearchQueryParams";
 import { Button } from "./ui/button";
@@ -16,6 +18,11 @@ import {
 type FilterBarProps = {
   locationOptions: string[];
   categoryOptions: string[];
+};
+
+const SORT_LABELS: Record<CompanySort, string> = {
+  default: "Default",
+  newest: "Newest first",
 };
 
 const triggerClass = (active: boolean) =>
@@ -58,7 +65,7 @@ export function FilterBar({
 
   return (
     <div className="sticky top-[65px] z-30 -mx-4 mb-7 bg-background/95 px-4 py-3 backdrop-blur-xl md:static md:z-auto md:mx-0 md:bg-transparent md:px-0 md:py-0 md:backdrop-blur-none">
-      <div className="grid gap-2 rounded-2xl border border-border/80 bg-card p-2 shadow-[0_16px_40px_-30px_oklch(0.3_0.04_40/0.4)] md:grid-cols-[minmax(0,1fr)_200px_200px_auto] md:gap-0">
+      <div className="grid gap-2 rounded-2xl border border-border/80 bg-card p-2 shadow-[0_16px_40px_-30px_oklch(0.3_0.04_40/0.4)] md:grid-cols-[minmax(0,1fr)_200px_200px_200px_auto] md:gap-0">
         {/* Keyword search */}
         <div className="relative flex flex-1 items-center">
           <Search
@@ -102,13 +109,10 @@ export function FilterBar({
           <Select
             value={searchParams.category || "all"}
             onValueChange={(value) =>
-              setSearchParams(
-                {
-                  category: value === "all" ? null : value,
-                  page: 1,
-                },
-                { scroll: true },
-              )
+              void setSearchParams({
+                category: value === "all" ? null : value,
+                page: 1,
+              }).then(() => scrollToResults())
             }
           >
             <SelectTrigger
@@ -138,13 +142,10 @@ export function FilterBar({
           <Select
             value={searchParams.location || "all"}
             onValueChange={(value) =>
-              setSearchParams(
-                {
-                  location: value === "all" ? null : value,
-                  page: 1,
-                },
-                { scroll: true },
-              )
+              void setSearchParams({
+                location: value === "all" ? null : value,
+                page: 1,
+              }).then(() => scrollToResults())
             }
           >
             <SelectTrigger
@@ -170,6 +171,39 @@ export function FilterBar({
               </SelectGroup>
             </SelectContent>
           </Select>
+
+          <Select
+            value={searchParams.sort}
+            onValueChange={(value) =>
+              void setSearchParams({
+                sort: value as CompanySort,
+                page: null,
+              }).then(() => scrollToResults())
+            }
+          >
+            <SelectTrigger
+              id="sort"
+              aria-label="Sort"
+              className={triggerClass(searchParams.sort !== "default")}
+            >
+              <ArrowDownWideNarrow
+                className="shrink-0 text-primary"
+                aria-hidden="true"
+              />
+              <span className="min-w-0 flex-1 truncate text-left">
+                {SORT_LABELS[searchParams.sort]}
+              </span>
+            </SelectTrigger>
+            <SelectContent align="start" sideOffset={6}>
+              <SelectGroup>
+                {COMPANY_SORTS.map((sort) => (
+                  <SelectItem key={sort} value={sort}>
+                    {SORT_LABELS[sort]}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
         </div>
 
         {/* Reset — only shown when there's something to clear */}
@@ -178,7 +212,9 @@ export function FilterBar({
             type="button"
             variant="ghost"
             className="h-10 w-auto shrink-0 self-end rounded-xl px-3 text-sm font-medium text-primary hover:bg-accent hover:text-accent-foreground md:h-12 md:self-auto"
-            onClick={() => setSearchParams(null, { scroll: true })}
+            onClick={() =>
+              void setSearchParams(null).then(() => scrollToResults())
+            }
             aria-label="Clear all filters"
           >
             <X data-icon="inline-start" aria-hidden="true" />

@@ -1,3 +1,4 @@
+import { scrollToResults } from "@/lib/scroll-to-results";
 import { cn } from "@/lib/utils";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useSearchQueryParams } from "../hooks/useSearchQueryParams";
@@ -43,7 +44,7 @@ export default function CompaniesListPagination({
   const isNextDisabled = currentPage === totalPages;
   const items = getPageItems(currentPage, totalPages);
   const goToPage = (page: number) => {
-    void setSearchParams({ page }, { scroll: true });
+    void setSearchParams({ page }).then(() => scrollToResults());
   };
 
   return (

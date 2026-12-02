@@ -21,7 +21,8 @@ export const useSearchQueryParams = () => {
   const appliedFilters = useMemo(
     () =>
       Object.entries(searchParams).filter(
-        ([key, value]) => key !== "page" && !!value && value !== "all",
+        ([key, value]) =>
+          key !== "page" && key !== "sort" && !!value && value !== "all",
       ),
     [searchParams],
   );

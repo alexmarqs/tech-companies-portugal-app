@@ -11,6 +11,10 @@ export type Company = {
   locations: string[];
   isFeatured?: boolean;
   logoUrl?: string;
+  /** ISO timestamp of when the company was first added (DB-backed only). */
+  createdAt?: string;
+  /** Added within the last `NEW_COMPANY_DAYS` days. */
+  isNew?: boolean;
 };
 
 /** Who owns a company row's content; the README sync only manages `readme`. */

@@ -4,11 +4,13 @@ import { createSupabaseAvatarStorage } from "./services/avatars/supabase-avatar-
 import { noopCacheService } from "./services/cache/noop-cache-service";
 import { createRedisCacheService } from "./services/cache/redis-cache-service";
 import { createCoreCatalogService } from "./services/catalog/core-catalog-service";
+import { createSupabasePushSubscriptionsRepository } from "./services/push-subscriptions/supabase-push-subscriptions-repository";
 import { noopRateLimitService } from "./services/ratelimit/noop-rate-limit-service";
 import { createRedisRateLimitService } from "./services/ratelimit/redis-rate-limit-service";
 import { createSupabaseUsersRepository } from "./services/users/supabase-users-repository";
 import { createApiKeysUseCases } from "./use-cases/api-keys/api-keys";
 import { createCompaniesUseCases } from "./use-cases/companies/companies";
+import { createPushSubscriptionsUseCases } from "./use-cases/push-subscriptions/push-subscriptions";
 import { createUsersUseCases } from "./use-cases/users/users";
 
 // Composition root: the only place that picks implementations and wires
@@ -27,6 +29,7 @@ const apiKeysRepository = createSupabaseApiKeysRepository();
 const catalogService = createCoreCatalogService();
 const usersRepository = createSupabaseUsersRepository();
 const avatarStorage = createSupabaseAvatarStorage();
+const pushSubscriptionsRepository = createSupabasePushSubscriptionsRepository();
 
 // Use cases
 export const apiKeysUseCases = createApiKeysUseCases({
@@ -46,4 +49,8 @@ export const usersUseCases = createUsersUseCases({
   apiKeysRevoker: {
     revokeAllForUser: apiKeysUseCases.revokeUserApiKeysUseCase,
   },
+});
+
+export const pushSubscriptionsUseCases = createPushSubscriptionsUseCases({
+  pushSubscriptionsRepository,
 });

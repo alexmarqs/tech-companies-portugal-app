@@ -5,6 +5,7 @@ import { type SessionEnv, withRequireSession } from "../../middleware/session";
 import { zodValidationHook } from "../../middleware/zod-validation-hook";
 import { apiKeysApp } from "./api-keys";
 import { meApp } from "./me";
+import { pushSubscriptionsApp } from "./push-subscriptions";
 
 /**
  * Routes for the web app only: session auth, same origin, no CORS. A separate
@@ -35,6 +36,7 @@ internal.use("*", withRequireSession);
 // Chained so `InternalApp` carries every route's types for `hc`.
 export const internalApp = internal
   .route("/api-keys", apiKeysApp)
-  .route("/me", meApp);
+  .route("/me", meApp)
+  .route("/push-subscriptions", pushSubscriptionsApp);
 
 export type InternalApp = typeof internalApp;

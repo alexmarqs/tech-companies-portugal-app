@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { type CompanyRow, buildCompaniesCatalog } from "./companies-catalog";
+import {
+  type CompanyRow,
+  buildCompaniesCatalog,
+  isNewCompany,
+} from "./companies-catalog";
 
 const row = (
   slug: string,
@@ -18,10 +22,39 @@ const row = (
   logo_url: null,
   is_featured: false,
   updated_at: "2026-09-01T00:00:00+00:00",
+  created_at: "2026-09-01T00:00:00+00:00",
   ...overrides,
 });
 
+const NOW = new Date("2026-11-09T09:00:00Z");
+
+describe("isNewCompany", () => {
+  it("marks companies created less than 6 days ago as new", () => {
+    expect(isNewCompany("2026-11-04T09:00:01Z", NOW)).toBe(true);
+    expect(isNewCompany("2026-11-03T09:00:00Z", NOW)).toBe(false);
+    expect(isNewCompany(undefined, NOW)).toBe(false);
+    expect(isNewCompany("not-a-date", NOW)).toBe(false);
+  });
+});
+
 describe("buildCompaniesCatalogue", () => {
+  it("maps createdAt and isNew from rows", () => {
+    const { companies } = buildCompaniesCatalog(
+      [
+        row("a", { created_at: "2026-11-08T05:00:00Z" }),
+        row("b", { created_at: "2026-09-26T12:00:00Z" }),
+      ],
+      NOW,
+    );
+    expect(companies.find((c) => c.slug === "a")).toMatchObject({
+      createdAt: "2026-11-08T05:00:00Z",
+      isNew: true,
+    });
+    expect(companies.find((c) => c.slug === "b")).toMatchObject({
+      isNew: false,
+    });
+  });
+
   it("maps social links", () => {
     const { companies } = buildCompaniesCatalog([
       row("realtyboost", {

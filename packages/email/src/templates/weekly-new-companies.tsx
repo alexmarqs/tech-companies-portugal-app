@@ -104,7 +104,7 @@ export default function WeeklyNewCompaniesEmail({
                   textAlign: "center",
                 }}
               >
-                {companyCount} new {companyLabel} on the map
+                {companyCount} new {companyLabel} this week
               </Heading>
               <Text
                 style={{

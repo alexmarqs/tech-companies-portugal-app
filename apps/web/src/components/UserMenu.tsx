@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useGetUserProfile } from "@/hooks/users";
 import { useSession } from "@/lib/contexts/SessionContext";
+import { unsubscribeThisBrowserFromPush } from "@/lib/push/browser";
 import { useQueryClient } from "@tanstack/react-query";
 import { createClient } from "@tech-companies-portugal/db/client";
 import { Loader2, LogOut, Settings } from "lucide-react";
@@ -34,6 +35,7 @@ export function UserMenu() {
   const handleLogout = async () => {
     try {
       setIsSigningOut(true);
+      await unsubscribeThisBrowserFromPush();
       await supabase.auth.signOut({
         scope: "local",
       });

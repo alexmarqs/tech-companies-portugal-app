@@ -15,6 +15,8 @@ import { Container } from "@/components/ui/container";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useMutateDeleteUser } from "@/hooks/users";
+import { unsubscribeThisBrowserFromPush } from "@/lib/push/browser";
+import { useQueryClient } from "@tanstack/react-query";
 import { createClient } from "@tech-companies-portugal/db/client";
 import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -28,10 +30,13 @@ export const DeleteAccount = () => {
   const router = useRouter();
   const [isPendingRedirect, startTransition] = useTransition();
   const supabase = createClient();
+  const queryClient = useQueryClient();
 
   const deleteUserMutation = useMutateDeleteUser({
     onSuccess: async () => {
+      await unsubscribeThisBrowserFromPush();
       await supabase.auth.signOut();
+      queryClient.clear();
       startTransition(() => {
         router.replace("/");
         // router.refresh();

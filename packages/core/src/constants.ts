@@ -5,6 +5,9 @@ export const APP_URL = process.env.VERCEL_URL
   ? "https://techcompaniesportugal.fyi"
   : "http://localhost:3000";
 
+/** A company shows the "New" badge for this many days after it is added. */
+export const NEW_COMPANY_DAYS = 6;
+
 /** Requests per minute for new API keys; per-key overrides are set in the DB. */
 export const API_KEY_RATE_LIMIT_PER_MINUTE = 60;
 

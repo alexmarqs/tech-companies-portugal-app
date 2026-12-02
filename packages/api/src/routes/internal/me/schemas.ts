@@ -31,8 +31,9 @@ export const NotificationSettingSchema = z.object({
   updated_at: z.string(),
 });
 
+// Push is managed through the push-subscriptions routes, not as a setting.
 export const UpsertNotificationSettingBodySchema = z.object({
   type: z.enum(Constants.public.Enums.notification_type),
-  channel: z.enum(Constants.public.Enums.notification_channel),
+  channel: z.enum(["email"]),
   enabled: z.boolean(),
 });

@@ -1,8 +1,7 @@
-import { Categories, Locations } from "@/components/CompanyItem";
+import { Categories, Locations, NewBadge } from "@/components/CompanyItem";
 import { CopyUrlButton } from "@/components/CopyUrlButton";
 import { JsonLdScript } from "@/components/JsonLdScript";
 import { LinkUrlButton } from "@/components/LinkUrlButton";
-import { NotificationsSideSection } from "@/components/NotificationsSideSection";
 import { PageBreadcrumb } from "@/components/PageBreadcrumb";
 import { RelatedCompaniesCarousel } from "@/components/RelatedCompaniesCarousel";
 import { Container } from "@/components/ui/container";
@@ -137,6 +136,7 @@ export default async function CompanyPage({
                 <h1 className="text-2xl font-bold tracking-tight">
                   {company.name}
                 </h1>
+                {company.isNew && <NewBadge />}
               </div>
               <CopyUrlButton />
             </div>
@@ -186,8 +186,6 @@ export default async function CompanyPage({
             />
           </div>
         </Container>
-
-        <NotificationsSideSection variant="compact" className="mt-6" />
 
         {relatedCompanies.length > 0 && (
           <div className="mt-6 flex flex-col">

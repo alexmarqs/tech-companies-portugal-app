@@ -16,10 +16,11 @@ export type CompanyRow = Pick<
   | "logo_url"
   | "is_featured"
   | "updated_at"
+  | "created_at"
 >;
 
 const COMPANY_ROW_COLUMNS =
-  "slug, name, description, website_url, careers_url, github_url, instagram_url, facebook_url, categories, locations, logo_url, is_featured, updated_at";
+  "slug, name, description, website_url, careers_url, github_url, instagram_url, facebook_url, categories, locations, logo_url, is_featured, updated_at, created_at";
 
 /** What the README import diffs against (`planCompanyImport`). */
 export type ExistingCompany = Pick<
@@ -77,10 +78,18 @@ export const getListedCompanyRows = async (
 export const getListedCompaniesCreatedAfter = async (
   supabase: DbClient,
   since: string,
-): Promise<{ slug: string; name: string }[]> => {
+): Promise<
+  {
+    slug: string;
+    name: string;
+    categories: string[];
+    locations: string[];
+    logo_url: string | null;
+  }[]
+> => {
   const { data, error } = await supabase
     .from("companies")
-    .select("slug, name")
+    .select("slug, name, categories, locations, logo_url")
     .is("archived_at", null)
     .gt("created_at", since)
     .order("created_at", { ascending: true });

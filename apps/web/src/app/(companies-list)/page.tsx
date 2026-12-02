@@ -1,8 +1,8 @@
 import CompaniesList from "@/components/CompaniesList";
 import { FilterBar } from "@/components/FilterBar";
 import { JsonLdScript } from "@/components/JsonLdScript";
-import { NotificationsSideSection } from "@/components/NotificationsSideSection";
 import { TopCitiesBrowse } from "@/components/TopCitiesBrowse";
+import { WeeklyDigestBanner } from "@/components/WeeklyDigestBanner";
 import {
   generateJsonLdGraph,
   generateOrganizationJsonLd,
@@ -29,7 +29,7 @@ export default async function CompaniesPage() {
         />
         <CompaniesList allCompanies={companies} />
       </div>
-      <NotificationsSideSection className="mt-10" />
+      <WeeklyDigestBanner className="mt-12 mb-12" />
     </section>
   );
 }

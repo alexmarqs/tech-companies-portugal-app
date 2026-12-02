@@ -20,6 +20,7 @@ export default function CompanyItem({
     categories,
     slug,
     isFeatured,
+    isNew,
     logoUrl,
   },
   hideViewProfile = false,
@@ -65,6 +66,7 @@ export default function CompanyItem({
               <h3 className="truncate text-base font-semibold tracking-tight transition-colors group-hover:text-primary sm:text-lg">
                 {name}
               </h3>
+              {isNew && <NewBadge />}
               <Categories categories={categories || []} />
             </div>
             <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">
@@ -84,6 +86,20 @@ export default function CompanyItem({
     </Link>
   );
 }
+
+export const NewBadge = ({ className }: { className?: string }) => {
+  return (
+    <Badge
+      variant="outline"
+      className={cn(
+        "rounded-md border-primary/30 bg-card px-2 py-0.5 text-[10px] font-semibold tracking-wide text-primary",
+        className,
+      )}
+    >
+      New
+    </Badge>
+  );
+};
 
 export const Locations = ({ locations }: { locations: string[] }) => {
   return (

@@ -1,3 +1,5 @@
+import { InstallPWAButton } from "@/components/InstallPWAButton";
+import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
@@ -6,18 +8,23 @@ import {
   useGetUserNotificationSettings,
   useUpsertUserNotificationSetting,
 } from "@/hooks/notifications";
-import type { NotificationSetting } from "@/lib/api/notifications";
+import { usePushNotifications } from "@/hooks/push-notifications";
+import type {
+  NotificationSetting,
+  UpsertNotificationSettingBody,
+} from "@/lib/api/notifications";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Enums } from "@tech-companies-portugal/db/types";
 import { memo, useCallback } from "react";
+import { toast } from "sonner";
 import { useThrottledCallback } from "use-debounce";
 
 const NOTIFICATION_LABEL_MAP: Record<NotificationType, string> = {
-  new_companies: "Receive email updates for new companies added",
+  new_companies: "Email",
 };
 
 type NotificationType = Enums<"notification_type">;
-type NotificationChannel = Enums<"notification_channel">;
+type NotificationChannel = UpsertNotificationSettingBody["channel"];
 
 export const NotificationSettings = () => {
   const { isPending, data: notificationSettings } =
@@ -31,9 +38,10 @@ export const NotificationSettings = () => {
     <Container variant="static" className="p-6">
       <div className="space-y-8">
         <div className="space-y-2">
-          <h3 className="text-md">Notification Settings</h3>
+          <h3 className="text-md">Weekly digest</h3>
           <p className="text-xs text-muted-foreground">
-            Manage how and when you receive notifications.
+            Every week: the tech companies added to the directory. Nothing is
+            sent in a week with no new companies.
           </p>
         </div>
         <div className="space-y-4">
@@ -42,9 +50,84 @@ export const NotificationSettings = () => {
             type="new_companies"
             channel="email"
           />
+          <PushNotificationsRow />
         </div>
       </div>
     </Container>
+  );
+};
+
+const PUSH_MESSAGES = {
+  blocked:
+    "Notifications are blocked for this site. Allow them in your browser’s site settings, then come back.",
+  "needs-install":
+    "On iPhone and iPad, add this site to your Home Screen first, then turn this on from there.",
+  unsupported: "This browser doesn’t support push notifications.",
+} as const;
+
+const PUSH_LABEL_ID = "notification-setting-push-this-browser";
+
+const runWithToast = async (action: () => Promise<unknown>) => {
+  try {
+    await action();
+  } catch (error) {
+    toast.error(
+      error instanceof Error ? error.message : "Something went wrong",
+    );
+  }
+};
+
+const PushNotificationsRow = () => {
+  const { status, otherCount, enable, disable, disableEverywhere, isPending } =
+    usePushNotifications();
+
+  const renderControl = () => {
+    if (status === "loading") return <Skeleton className="h-6 w-11" />;
+    if (status === "on" || status === "off") {
+      return (
+        <Switch
+          aria-labelledby={PUSH_LABEL_ID}
+          checked={status === "on"}
+          disabled={isPending}
+          onCheckedChange={(checked) =>
+            runWithToast(checked ? enable : disable)
+          }
+        />
+      );
+    }
+    return null;
+  };
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-4">
+        <p id={PUSH_LABEL_ID} className="text-sm">
+          Push notifications on this browser
+        </p>
+        {renderControl()}
+      </div>
+      {(status === "blocked" ||
+        status === "needs-install" ||
+        status === "unsupported") && (
+        <p className="text-xs text-muted-foreground">{PUSH_MESSAGES[status]}</p>
+      )}
+      {status === "needs-install" && <InstallPWAButton />}
+      {otherCount > 0 && (
+        <p className="text-xs text-muted-foreground">
+          Also on {otherCount} other {otherCount === 1 ? "browser" : "browsers"}{" "}
+          ·{" "}
+          <Button
+            type="button"
+            variant="link"
+            className="h-auto p-0 text-xs"
+            disabled={isPending}
+            onClick={() => runWithToast(disableEverywhere)}
+          >
+            Turn off everywhere
+          </Button>
+        </p>
+      )}
+    </div>
   );
 };
 

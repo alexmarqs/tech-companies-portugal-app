@@ -10,6 +10,7 @@ import {
   Bot,
   Braces,
   type LucideIcon,
+  Package,
   Terminal,
 } from "lucide-react";
 import Link from "next/link";
@@ -64,6 +65,13 @@ const integrations: Integration[] = [
     label: "CLI",
     description: "Search and filter companies straight from your terminal.",
     icon: Terminal,
+  },
+  {
+    name: "TypeScript SDK",
+    label: "SDK",
+    description:
+      "A typed client for the REST API, for your TypeScript or JavaScript project.",
+    icon: Package,
   },
 ];
 
@@ -146,7 +154,7 @@ export default function IntegrationsPage() {
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {integrations.map((integration) => (
           <IntegrationCard key={integration.name} integration={integration} />
         ))}

@@ -48,6 +48,7 @@ Turbo monorepo: `apps/*`, `packages/*`, `tooling/*`.
 - **Background Jobs**: Vercel Workflow SDK (`workflow`) for durable jobs. Workflows live in `packages/workflows/src/workflows/` (exported from `@tech-companies-portugal/workflows`; `withWorkflow()` discovers them there); `apps/web` keeps `workflow` as a direct dependency because `next.config.ts` is wrapped in `withWorkflow()`, which generates routes that import it to enable the `"use workflow"` / `"use step"` directives. Scheduling is Vercel Cron (`apps/web/vercel.json`) hitting a route handler that calls `start()`, authenticated with `CRON_SECRET`. Inspect runs with `pnpm exec workflow inspect runs` (from `apps/web`); `pnpm run workflow:health` checks the setup.
 - **Caching**: Upstash Redis for logo caching; Next.js `unstable_cache` with 1-day revalidation for company data
 - **Email**: `@tech-companies-portugal/email` - React Email templates in `packages/email/src/templates/` (subpath `./templates/*`), sent via Plunk (`emailService`, `render` and defaults from the `.` barrel)
+- **Web Push**: `push_subscriptions` holds one row per browser and is the only source of push recipients (endpoints are never logged). `apps/web/public/sw.js` handles push and notification click only, with no fetch handler. VAPID env vars: `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`; never rotate them casually (every stored subscription breaks), and redeploy after setting them in Vercel
 - **Animation**: Motion (formerly Framer Motion)
 
 ### Data Flow

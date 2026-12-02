@@ -10,6 +10,9 @@ const defaultSearchParams = {
   page: 1,
 };
 
+export const COMPANY_SORTS = ["default", "newest"] as const;
+export type CompanySort = (typeof COMPANY_SORTS)[number];
+
 export const LABELS_FILTER: Record<string, string> = {
   query: "Search",
   category: "Category",
@@ -26,6 +29,7 @@ export const searchParamsQueryStateKeys = {
   category: parseAsString.withDefault(defaultSearchParams.category),
   location: parseAsString.withDefault(defaultSearchParams.location),
   page: parseAsFloat.withDefault(defaultSearchParams.page),
+  sort: parseAsStringEnum([...COMPANY_SORTS]).withDefault("default"),
 };
 
 // query state keys for the settings page

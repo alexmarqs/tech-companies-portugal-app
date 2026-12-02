@@ -1,7 +1,10 @@
 "use client";
 
 import { useKeepResultsInView } from "@/hooks/useKeepResultsInView";
+import { useScrollToResultsOnLanding } from "@/hooks/useScrollToResultsOnLanding";
+import { COMPANY_RESULTS_ID } from "@/lib/scroll-to-results";
 import { LABELS_FILTER } from "@/lib/search-params";
+import { sortCompanies } from "@/lib/sort-companies";
 import { cn, matchCompanies } from "@/lib/utils";
 import type { Company } from "@tech-companies-portugal/core";
 import { ArrowLeft, X } from "lucide-react";
@@ -24,22 +27,29 @@ export default function CompaniesList({
   isDedicatedPage = false,
 }: CompaniesListProps) {
   const {
-    searchParams: { query, category, location, page },
+    searchParams: { query, category, location, page, sort },
     appliedFilters,
     setSearchParams,
   } = useSearchQueryParams();
 
   const filteredCompanies = useMemo(
     () =>
-      isDedicatedPage
-        ? allCompanies
-        : allCompanies.filter((company) =>
-            matchCompanies(company, query, category, location),
-          ),
-    [allCompanies, query, category, location, isDedicatedPage],
+      sortCompanies(
+        isDedicatedPage
+          ? allCompanies
+          : allCompanies.filter((company) =>
+              matchCompanies(company, query, category, location),
+            ),
+        sort,
+      ),
+    [allCompanies, query, category, location, isDedicatedPage, sort],
   );
 
   const { listRef } = useKeepResultsInView(filteredCompanies.length);
+
+  useScrollToResultsOnLanding(
+    appliedFilters.length > 0 || sort !== "default" || page > 1,
+  );
 
   const start = (page - 1) * PAGE_SIZE;
   const paginatedCompanies = filteredCompanies.slice(start, start + PAGE_SIZE);
@@ -49,6 +59,7 @@ export default function CompaniesList({
     <>
       <div
         ref={listRef}
+        id={COMPANY_RESULTS_ID}
         className={cn(
           "flex-1 scroll-mt-[21rem] md:scroll-mt-24",
           !isDedicatedPage && "min-h-[60svh]",

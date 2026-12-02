@@ -19,6 +19,11 @@ const db = vi.hoisted(() => ({
   listAvatars: vi.fn(),
   removeAvatars: vi.fn(),
   revokeApiKeysForUser: vi.fn(),
+  upsertPushSubscription: vi.fn(),
+  deletePushSubscription: vi.fn(),
+  deletePushSubscriptionsForUser: vi.fn(),
+  countPushSubscriptionsForUser: vi.fn(),
+  hasPushSubscription: vi.fn(),
 }));
 const admin = vi.hoisted(() => ({}) as Record<string, unknown>);
 
@@ -55,6 +60,11 @@ vi.mock("@tech-companies-portugal/db/queries", async (importOriginal) => {
     updateUserProfileById: db.updateUserProfileById,
     getNotificationSettingsByUserId: db.getNotificationSettingsByUserId,
     upsertNotificationSetting: db.upsertNotificationSetting,
+    upsertPushSubscription: db.upsertPushSubscription,
+    deletePushSubscription: db.deletePushSubscription,
+    deletePushSubscriptionsForUser: db.deletePushSubscriptionsForUser,
+    countPushSubscriptionsForUser: db.countPushSubscriptionsForUser,
+    hasPushSubscription: db.hasPushSubscription,
   };
 });
 
@@ -414,5 +424,143 @@ describe("internal API", () => {
         }),
       }),
     );
+  });
+
+  describe("push subscriptions", () => {
+    const ENDPOINT = "https://fcm.googleapis.com/fcm/send/abc";
+    const keys = { p256dh: "BNc_key-1", auth: "sec_ret-1" };
+
+    it("requires a session for push routes", async () => {
+      session.userId = null;
+      const requests: [string, string, unknown?][] = [
+        ["POST", "/push-subscriptions/status", {}],
+        ["PUT", "/push-subscriptions", { endpoint: ENDPOINT, keys }],
+        ["DELETE", "/push-subscriptions", { endpoint: ENDPOINT }],
+        ["DELETE", "/push-subscriptions/all"],
+      ];
+
+      for (const [method, path, body] of requests) {
+        const response = await internalRequest(
+          path,
+          body === undefined
+            ? { method, headers: { Origin: ORIGIN } }
+            : jsonInit(method, body),
+        );
+        expect(response.status).toBe(401);
+      }
+    });
+
+    it("saves this browser for the session user", async () => {
+      const response = await internalRequest("/push-subscriptions", {
+        ...jsonInit("PUT", {
+          user_id: "33333333-3333-4333-8333-333333333333",
+          endpoint: ENDPOINT,
+          keys,
+        }),
+        headers: {
+          "Content-Type": "application/json",
+          Origin: ORIGIN,
+          "User-Agent": "TestBrowser/1.0",
+        },
+      });
+
+      expect(response.status).toBe(204);
+      expect(db.upsertPushSubscription).toHaveBeenCalledWith(admin, {
+        user_id: USER_ID,
+        endpoint: ENDPOINT,
+        p256dh: keys.p256dh,
+        auth: keys.auth,
+        user_agent: "TestBrowser/1.0",
+      });
+    });
+
+    it("rejects a non-https endpoint or bad keys", async () => {
+      const insecure = await internalRequest(
+        "/push-subscriptions",
+        jsonInit("PUT", { endpoint: "http://push.example.com/x", keys }),
+      );
+      const badKey = await internalRequest(
+        "/push-subscriptions",
+        jsonInit("PUT", {
+          endpoint: ENDPOINT,
+          keys: { ...keys, auth: "not base64!" },
+        }),
+      );
+
+      expect(insecure.status).toBe(400);
+      expect(badKey.status).toBe(400);
+      expect(db.upsertPushSubscription).not.toHaveBeenCalled();
+    });
+
+    it("rejects unknown hosts, oversized endpoints and oversized keys", async () => {
+      const put = (body: unknown) =>
+        internalRequest("/push-subscriptions", jsonInit("PUT", body));
+
+      const foreignHost = await put({
+        endpoint: "https://example.com/x",
+        keys,
+      });
+      const lookalikeHost = await put({
+        endpoint: "https://fcm.googleapis.com.evil.com/x",
+        keys,
+      });
+      const longEndpoint = await put({
+        endpoint: `${ENDPOINT}/${"a".repeat(2048)}`,
+        keys,
+      });
+      const longKey = await put({
+        endpoint: ENDPOINT,
+        keys: { ...keys, p256dh: "a".repeat(257) },
+      });
+
+      expect(foreignHost.status).toBe(400);
+      expect(lookalikeHost.status).toBe(400);
+      expect(longEndpoint.status).toBe(400);
+      expect(longKey.status).toBe(400);
+      expect(db.upsertPushSubscription).not.toHaveBeenCalled();
+    });
+
+    it("reports this browser's status", async () => {
+      db.hasPushSubscription.mockResolvedValue(true);
+      db.countPushSubscriptionsForUser.mockResolvedValue(2);
+
+      const response = await internalRequest(
+        "/push-subscriptions/status",
+        jsonInit("POST", { endpoint: ENDPOINT }),
+      );
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({
+        thisBrowser: true,
+        otherCount: 1,
+      });
+    });
+
+    it("deletes only the session user's row", async () => {
+      const response = await internalRequest(
+        "/push-subscriptions",
+        jsonInit("DELETE", { endpoint: ENDPOINT }),
+      );
+
+      expect(response.status).toBe(204);
+      expect(db.deletePushSubscription).toHaveBeenCalledWith(admin, {
+        userId: USER_ID,
+        endpoint: ENDPOINT,
+      });
+    });
+
+    it("rejects a push notification setting", async () => {
+      const response = await internalRequest(
+        "/me/notification-settings",
+        jsonInit("PUT", {
+          type: "new_companies",
+          channel: "push",
+          enabled: true,
+        }),
+      );
+
+      expect(response.status).toBe(400);
+      expect(db.upsertNotificationSetting).not.toHaveBeenCalled();
+    });
   });
 });

@@ -11,12 +11,15 @@
     "clean": "git clean -xdf .turbo node_modules",
     "lint": "biome check . --write",
     "format": "biome format --write .",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@tech-companies-portugal/core": "workspace:*",
     "@tech-companies-portugal/db": "workspace:*",
-    "@tech-companies-portugal/email": "workspace:*"
+    "@tech-companies-portugal/email": "workspace:*",
+    "@upstash/redis": "^1.39.0",
+    "web-push": "3.6.7"
   },
   "peerDependencies": {
     "next": ">=16",
@@ -25,8 +28,10 @@
   "devDependencies": {
     "@tech-companies-portugal/typescript": "workspace:*",
     "@types/node": "^22",
+    "@types/web-push": "^3.6.4",
     "next": "16.3.4",
     "typescript": "^5",
+    "vitest": "^5.0.0",
     "workflow": "^4.8.8"
   }
 }
