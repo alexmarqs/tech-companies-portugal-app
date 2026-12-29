@@ -50,7 +50,7 @@ Turbo monorepo:
 - `packages/api` - Hono API mounted at `/api`: the public `/api/v1` (API keys, OpenAPI spec, reference at `/api-reference`) and the internal `/api/internal` used by the web app (session auth, typed client)
 - `packages/core` - company domain logic: logos, brand colours, submission planning, cached companies accessor
 - `packages/db` - Supabase clients, generated database types, migrations and typed queries
-- `packages/workflows` - durable background jobs (`process-reviews` every three hours, `daily-maintenance` every day, `weekly-digest` on Mondays)
+- `packages/workflows` - durable background jobs (`process-reviews` twice a day, `daily-maintenance` every day, `weekly-digest` on Mondays)
 - `packages/email` - React Email templates and the Plunk email service
 - `packages/sdk` - typed client for the public API, generated from its OpenAPI spec
 - `packages/security` - API key generation, hashing and timing-safe comparison

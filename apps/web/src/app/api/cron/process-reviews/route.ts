@@ -4,7 +4,9 @@ import { NextResponse } from "next/server";
 import { start } from "workflow/api";
 
 /**
- * Apply submission and ownership decisions every three hours.
+ * Apply submission and ownership decisions twice a day. Two once-a-day entries
+ * in `vercel.json`, as Vercel's Hobby plan rejects a schedule that runs more
+ * often. The morning one is before Monday's weekly digest.
  */
 export async function GET(request: Request) {
   const unauthorized = verifyCronRequest(request, "process-reviews");
