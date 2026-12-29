@@ -1,6 +1,10 @@
 import type { Company } from "@tech-companies-portugal/core";
 import { describe, expect, it } from "vitest";
-import { toCompaniesResponse, toCompanyResponse } from "./mappers";
+import {
+  toCompaniesResponse,
+  toCompanyResponse,
+  toUpdatedCompanyResponse,
+} from "./mappers";
 
 const company = (overrides: Partial<Company> = {}): Company => ({
   slug: "alpha",
@@ -26,6 +30,44 @@ describe("companies v1 mappers", () => {
         name: "Alpha",
         description: "Alpha description",
         websiteUrl: "https://alpha.pt",
+        categories: [{ slug: "fintech", name: "FinTech" }],
+        locations: [{ slug: "lisboa", name: "Lisboa" }],
+      },
+    });
+  });
+
+  it("returns a saved listing in the public shape, with its cover", () => {
+    const body = JSON.parse(
+      JSON.stringify(
+        toUpdatedCompanyResponse({
+          id: "8b1f6c1e-6f0a-4f6e-9f43-2f1d7c1f0a11",
+          slug: "alpha",
+          name: "Alpha",
+          website_url: "https://alpha.pt",
+          description: "Alpha description",
+          careers_url: "",
+          github_url: "",
+          instagram_url: "",
+          facebook_url: "",
+          categories: ["FinTech 💳"],
+          locations: ["Lisboa"],
+          logo_url: null,
+          cover_url: "https://alpha.pt/header.jpg",
+          brand_color: "#1478f0",
+          is_featured: true,
+          featured_until: null,
+          updated_at: "2026-12-01T00:00:00.000Z",
+        }),
+      ),
+    );
+
+    expect(body).toEqual({
+      data: {
+        slug: "alpha",
+        name: "Alpha",
+        description: "Alpha description",
+        websiteUrl: "https://alpha.pt",
+        coverUrl: "https://alpha.pt/header.jpg",
         categories: [{ slug: "fintech", name: "FinTech" }],
         locations: [{ slug: "lisboa", name: "Lisboa" }],
       },

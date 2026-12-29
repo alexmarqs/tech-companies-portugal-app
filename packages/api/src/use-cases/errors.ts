@@ -13,7 +13,9 @@ export type UseCaseErrorCode =
   | "validation_error"
   | "not_found"
   | "unauthorized"
-  | "conflict";
+  | "forbidden"
+  | "conflict"
+  | "rate_limited";
 
 export class UseCaseError extends Error {
   constructor(
@@ -41,5 +43,24 @@ export class NotFoundError extends UseCaseError {
 export class ConflictError extends UseCaseError {
   constructor(message: string, details?: ErrorDetail[]) {
     super("conflict", message, details);
+  }
+}
+
+/** An account reached a fixed limit: only we can go past it, not a retry. */
+export class LimitReachedError extends ConflictError {
+  constructor(message: string) {
+    super(message, [{ code: "limit_reached", message, path: "" }]);
+  }
+}
+
+export class ForbiddenError extends UseCaseError {
+  constructor(message: string, details?: ErrorDetail[]) {
+    super("forbidden", message, details);
+  }
+}
+
+export class RateLimitedError extends UseCaseError {
+  constructor(message: string, details?: ErrorDetail[]) {
+    super("rate_limited", message, details);
   }
 }

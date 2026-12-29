@@ -3,7 +3,13 @@ import type {
   NotificationSetting,
   UserProfile,
 } from "../../../services/users/types";
-import type { NotificationSettingSchema, UserProfileSchema } from "./schemas";
+import type { CompanyClaimSummary } from "../../../use-cases/company-claims/types";
+import type { CompanyMembership } from "../../../use-cases/company-members/types";
+import type {
+  NotificationSettingSchema,
+  UserCompaniesSchema,
+  UserProfileSchema,
+} from "./schemas";
 
 export const toUserProfileResponse = (
   profile: UserProfile,
@@ -26,4 +32,33 @@ export const toNotificationSettingResponse = (
   enabled: setting.enabled,
   created_at: setting.created_at,
   updated_at: setting.updated_at,
+});
+
+export const toUserCompaniesResponse = ({
+  memberships,
+  claims,
+}: {
+  memberships: CompanyMembership[];
+  claims: CompanyClaimSummary[];
+}): z.infer<typeof UserCompaniesSchema> => ({
+  memberships: memberships.map((membership) => ({
+    role: membership.role,
+    joinedAt: membership.created_at,
+    memberCount: membership.member_count,
+    company: {
+      slug: membership.company.slug,
+      name: membership.company.name,
+      logoUrl: membership.company.logo_url,
+    },
+  })),
+  claims: claims.map((claim) => ({
+    id: claim.id,
+    status: claim.status,
+    createdAt: claim.created_at,
+    company: {
+      slug: claim.company.slug,
+      name: claim.company.name,
+      logoUrl: claim.company.logo_url,
+    },
+  })),
 });

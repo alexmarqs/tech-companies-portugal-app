@@ -82,7 +82,7 @@ export function FilterBar({
               setSearchParams({ query: e.target.value || null, page: 1 })
             }
             placeholder="Search by company, product or keyword..."
-            aria-label="Search by name or description"
+            aria-label="Search by name, description, category or city"
             className="h-12 w-full truncate border-0 bg-transparent pl-11 pr-10 text-base text-foreground outline-none placeholder:text-muted-foreground/70 focus-visible:ring-0 md:pr-14"
           />
           {searchParams.query ? (

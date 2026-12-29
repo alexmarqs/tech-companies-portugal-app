@@ -7,7 +7,8 @@ export type ShowcaseCompany = {
   isFeatured?: true;
 };
 
-const DEFAULT_SIZE_SHOWCASE = 16; // 16 companies
+// A six-row pyramid: 1 + 2 + 3 + 4 + 5 + 6.
+const DEFAULT_SIZE_SHOWCASE = 21;
 const MS_PER_DAY = 86_400_000; // 1 day
 
 /**
@@ -42,7 +43,9 @@ const toShowcaseCompany = (company: Company): ShowcaseCompany | null => {
 
 /**
  * Featured companies lead; the remaining slots are a seeded shuffle of every
- * company that has a logo to show.
+ * company that has a logo to show. Featured ones are shuffled with the same
+ * seed, so when more are featured than there are slots they take turns, day
+ * by day.
  */
 export const pickShowcaseCompanies = (
   companies: Company[],
@@ -59,10 +62,30 @@ export const pickShowcaseCompanies = (
   }
 
   const random = createRandom(seed);
-  for (let i = rest.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [rest[i], rest[j]] = [rest[j]!, rest[i]!];
-  }
+  const shuffle = (list: ShowcaseCompany[]) => {
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [list[i], list[j]] = [list[j]!, list[i]!];
+    }
+  };
+  shuffle(featured);
+  shuffle(rest);
 
   return [...featured, ...rest].slice(0, size);
+};
+
+/**
+ * Stacks the showcase into a pyramid, top row first: 1 logo, then 2, then 3…
+ * The first entries (featured ones lead the list) take the peak. Only whole
+ * rows are kept, so the shape is always a clean triangle: 21 logos make six
+ * rows, 17 make five and leave two out.
+ */
+export const toPyramidRows = <T>(entries: T[]): T[][] => {
+  const rows: T[][] = [];
+  let start = 0;
+  for (let size = 1; start + size <= entries.length; size++) {
+    rows.push(entries.slice(start, start + size));
+    start += size;
+  }
+  return rows;
 };

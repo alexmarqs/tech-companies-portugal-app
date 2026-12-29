@@ -1,4 +1,5 @@
 import { z } from "@hono/zod-openapi";
+import { UpdateCompanyFieldsSchema } from "../../company-fields";
 import { CategoryReferenceSchema } from "../categories/schemas";
 import { LocationReferenceSchema } from "../locations/schemas";
 
@@ -17,6 +18,7 @@ const CompanySchema = z
     githubUrl: z.url().optional(),
     instagramUrl: z.url().optional(),
     facebookUrl: z.url().optional(),
+    coverUrl: z.url().optional(),
     categories: z.array(CategoryReferenceSchema),
     locations: z.array(LocationReferenceSchema),
   })
@@ -79,3 +81,7 @@ export const CompanyParamsSchema = z.object({
       example: "acme",
     }),
 });
+
+export const UpdateCompanyBodySchema = UpdateCompanyFieldsSchema.openapi(
+  "CompanyUpdateRequest",
+);

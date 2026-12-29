@@ -4,6 +4,16 @@ import { errorBody } from "../lib/api-error";
 
 export type SessionEnv = { Variables: { userId: string } };
 
+/** Routes open to signed-out visitors: `userId` is set only when signed in. */
+export type OptionalSessionEnv = { Variables: { userId?: string } };
+
+/** The signed-in user's id from the request's Supabase cookies, or null. */
+const readSessionUserId = async (): Promise<string | null> => {
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.getClaims();
+  return (error ? null : data?.claims.sub) ?? null;
+};
+
 /**
  * Web-app session auth for internal routes. Reads the Supabase auth cookies of
  * the current Next.js request (the API is mounted in a Next route handler).
@@ -21,9 +31,7 @@ export type SessionEnv = { Variables: { userId: string } };
  */
 export const withRequireSession = createMiddleware<SessionEnv>(
   async (c, next) => {
-    const supabase = await createClient();
-    const { data, error } = await supabase.auth.getClaims();
-    const userId = error ? null : data?.claims.sub;
+    const userId = await readSessionUserId();
 
     if (!userId) {
       return c.json(
@@ -33,6 +41,17 @@ export const withRequireSession = createMiddleware<SessionEnv>(
     }
 
     c.set("userId", userId);
+
+    await next();
+  },
+);
+
+/** Sets `userId` when the visitor is signed in; never rejects. */
+export const withOptionalSession = createMiddleware<OptionalSessionEnv>(
+  async (c, next) => {
+    const userId = await readSessionUserId();
+
+    if (userId) c.set("userId", userId);
 
     await next();
   },

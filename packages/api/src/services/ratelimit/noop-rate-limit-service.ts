@@ -6,5 +6,8 @@ import type { RateLimitService } from "./types";
  */
 export const noopRateLimitService: RateLimitService = {
   limitAuthLookup: async () => null,
+  limitSubmission: async () => null,
+  limitFeaturedCheckout: async () => null,
+  limitInvitation: async () => null,
   limitApiKey: async () => null,
 };

@@ -38,10 +38,10 @@ export const NotificationSettings = () => {
     <Container variant="static" className="p-6">
       <div className="space-y-8">
         <div className="space-y-2">
-          <h3 className="text-md">Weekly digest</h3>
+          <h3 className="text-md">Digest</h3>
           <p className="text-xs text-muted-foreground">
-            Every week: the tech companies added to the directory. Nothing is
-            sent in a week with no new companies.
+            The tech companies added to the directory. Nothing is sent when
+            there are no new companies.
           </p>
         </div>
         <div className="space-y-4">

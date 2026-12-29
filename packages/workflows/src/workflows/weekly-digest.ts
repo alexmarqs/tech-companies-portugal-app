@@ -3,6 +3,7 @@ import {
   deletePushSubscriptionsByIds,
   getAllPushTargets,
   getListedCompaniesCreatedAfter,
+  getListedFeaturedCompanies,
   getSubscribedUserEmails,
 } from "@tech-companies-portugal/db/queries";
 import { createAdminClient } from "@tech-companies-portugal/db/server";
@@ -34,6 +35,7 @@ const PUSH_SLOT_TTL_SECONDS = 8 * 24 * 60 * 60;
 const DIGEST_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
 type NewCompany = DigestCompany;
+type FeaturedCompany = { slug: string; name: string };
 
 export type WeeklyDigestWorkflowResult = {
   status: "no-new-companies" | "sent";
@@ -80,8 +82,20 @@ export async function weeklyDigestWorkflow(): Promise<WeeklyDigestWorkflowResult
     };
   }
 
-  const email = await sendEmailDigest(newCompanies);
+  // Push first: it never throws, so an email step that fails (e.g. reading the
+  // subscribers) cannot stop the push from going out.
   const push = await sendPushDigest(newCompanies);
+  // Optional extra: a failed read sends the digest without the featured line
+  // rather than failing the run before any email goes out.
+  let featuredCompanies: FeaturedCompany[] = [];
+  try {
+    featuredCompanies = await getFeaturedCompanies();
+  } catch (error) {
+    console.error("[weekly-digest] reading featured companies failed", {
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+  const email = await sendEmailDigest(newCompanies, featuredCompanies);
 
   // Fail the run loudly so it shows up in `workflow inspect runs`. There is no
   // retry: next week's window will not include these companies.
@@ -101,6 +115,7 @@ export async function weeklyDigestWorkflow(): Promise<WeeklyDigestWorkflowResult
 
 async function sendEmailDigest(
   newCompanies: NewCompany[],
+  featuredCompanies: FeaturedCompany[],
 ): Promise<EmailResult> {
   // Get the subscribed users emails
   const subscribedUsersEmails = await getSubscribedUsersEmails();
@@ -117,7 +132,9 @@ async function sendEmailDigest(
 
     // allSettled so one bad address cannot fail everyone else's email.
     const results = await Promise.allSettled(
-      batch.map((email) => sendDigestEmail(email, newCompanies)),
+      batch.map((email) =>
+        sendDigestEmail(email, newCompanies, featuredCompanies),
+      ),
     );
 
     for (const result of results) {
@@ -159,15 +176,23 @@ async function sendPushDigest(newCompanies: NewCompany[]): Promise<PushResult> {
       return { ...result, skipped: "not-configured" };
     }
 
+    const targets = await getPushTargets();
+
+    result.subscribersCount = targets.length;
+
+    if (targets.length === 0) {
+      return result;
+    }
+
+    // Claimed only once the targets are loaded, so a failed read leaves the
+    // week open for a re-run. Sends never throw, so past this point the week
+    // counts as sent.
     if (!(await claimWeeklyPushSlot())) {
       return { ...result, skipped: "already-sent" };
     }
 
-    const targets = await getPushTargets();
     const payload = buildWeeklyDigestPushPayload(newCompanies);
     const goneIds: string[] = [];
-
-    result.subscribersCount = targets.length;
 
     for (let index = 0; index < targets.length; index += PUSH_BATCH_SIZE) {
       const batch = await sendPushBatch(
@@ -204,8 +229,8 @@ async function sendPushDigest(newCompanies: NewCompany[]): Promise<PushResult> {
 }
 
 /**
- * Reads the `companies` table directly. The daily `sync-companies` import
- * expires the site's `companies-data` cache tag whenever it inserts, so a new
+ * Reads the `companies` table directly. `process-reviews`
+ * expires the site's `companies-data` cache tag whenever it lists one, so a new
  * company's `/company/<slug>` page is live by the time this runs.
  */
 async function getNewCompanies(): Promise<NewCompany[]> {
@@ -228,6 +253,13 @@ async function getNewCompanies(): Promise<NewCompany[]> {
     locations: row.locations,
     logoUrl: row.logo_url ?? undefined,
   }));
+}
+
+/** Featured companies (hand-picked or paid) get a line in every digest. */
+async function getFeaturedCompanies(): Promise<FeaturedCompany[]> {
+  "use step";
+
+  return getListedFeaturedCompanies(await createAdminClient(), new Date());
 }
 
 async function getSubscribedUsersEmails(): Promise<string[]> {
@@ -342,13 +374,19 @@ async function deleteGonePushSubscriptions(ids: string[]): Promise<void> {
 async function sendDigestEmail(
   email: string,
   newCompanies: NewCompany[],
+  featuredCompanies: FeaturedCompany[],
 ): Promise<void> {
   "use step";
 
   const companyLabel = newCompanies.length === 1 ? "company" : "companies";
 
   try {
-    const emailHtml = await render(WeeklyNewCompaniesEmail({ newCompanies }));
+    const emailHtml = await render(
+      WeeklyNewCompaniesEmail({
+        newCompanies,
+        featuredCompanies,
+      }),
+    );
 
     await emailService.sendEmail({
       to: email,

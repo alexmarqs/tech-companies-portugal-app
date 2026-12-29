@@ -51,6 +51,7 @@ describe("api keys use cases", () => {
 
     const created = await useCases.createApiKeyUseCase(USER_ID, {
       name: "Production",
+      permission: "read",
       expiresInDays: null,
     });
 
@@ -78,6 +79,7 @@ describe("api keys use cases", () => {
     await expect(
       useCases.createApiKeyUseCase(USER_ID, {
         name: "Third",
+        permission: "read",
         expiresInDays: null,
       }),
     ).rejects.toBeInstanceOf(ConflictError);
@@ -91,6 +93,7 @@ describe("api keys use cases", () => {
 
     await useCases.createApiKeyUseCase(USER_ID, {
       name: "CI",
+      permission: "read_write",
       expiresInDays: 30,
     });
 

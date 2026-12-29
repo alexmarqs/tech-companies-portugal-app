@@ -37,3 +37,29 @@ export const UpsertNotificationSettingBodySchema = z.object({
   channel: z.enum(["email"]),
   enabled: z.boolean(),
 });
+
+const CompanyReferenceSchema = z.object({
+  slug: z.string(),
+  name: z.string(),
+  logoUrl: z.string().nullable(),
+});
+
+/** The companies the user belongs to, and claims waiting for review. */
+export const UserCompaniesSchema = z.object({
+  memberships: z.array(
+    z.object({
+      role: z.enum(["owner", "editor"]),
+      joinedAt: z.string(),
+      memberCount: z.number().int(),
+      company: CompanyReferenceSchema,
+    }),
+  ),
+  claims: z.array(
+    z.object({
+      id: z.uuid(),
+      status: z.enum(["pending", "approved", "rejected"]),
+      createdAt: z.string(),
+      company: CompanyReferenceSchema,
+    }),
+  ),
+});

@@ -40,12 +40,12 @@ export async function GET() {
 ## Key Features
 - Discover tech companies in Portugal by name, description, location, or category.
 - Sign up to get access to advanced features such as notifications and personalized settings.
-- Promote or feature your company within the directory.
+- Feature your company at the top of the directory (${APP_URL}/get-featured).
 
 ## Main Pages
 - [Home Page](${APP_URL}): Browse all companies and use search or filters to find specific profiles.
 - [About Page](${APP_URL}/about): Learn more about the project and the author.
-- [Integrations](${APP_URL}/integrations): Use the directory in your AI assistant, your code or your terminal.
+- [Integrations](${APP_URL}/integrations): Use the directory in your own app through the REST API. AI assistant integrations are coming soon.
 - [Privacy Policy](${APP_URL}/policy): Privacy policy for TechCompaniesPortugal.
 - [Terms of Service](${APP_URL}/terms): Terms of service for TechCompaniesPortugal.
 
@@ -62,7 +62,7 @@ ${categoriesData.map((url) => `- [${url.name}](${url.url}): ${url.description}`)
 - [OpenAPI Specification](${APP_URL}/api/v1/openapi.json): Specification of the REST API, which requires an API key.
 - [API Reference](${APP_URL}/api-reference): Interactive reference for the same API.
 - [Web App GitHub Repository](https://github.com/alexmarqs/tech-companies-portugal-app): The github repository for the web app.
-- [Data GitHub Repository](https://github.com/marmelo/tech-companies-in-portugal): The github repository where the source data comes from.
+- [tech-companies-in-portugal](https://github.com/marmelo/tech-companies-in-portugal): The community list this directory grew from.
 
 ## About Author
 - [Alexandre Marques](https://alexandremarques.io): Creator of TechCompaniesPortugal, a project dedicated to highlighting the Portuguese technology ecosystem.`;

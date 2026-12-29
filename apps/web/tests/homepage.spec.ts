@@ -33,7 +33,9 @@ test.describe("Homepage e2e tests", () => {
       page.getByRole("combobox", { name: "Category" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("textbox", { name: "Search by name or description" }),
+      page.getByRole("textbox", {
+        name: "Search by name, description, category or city",
+      }),
     ).toBeVisible();
     await expect(
       page.getByRole("combobox", { name: "Location" }),
@@ -56,12 +58,11 @@ test.describe("Homepage e2e tests", () => {
   });
 
   test("Check if footer sections are visible", async ({ page }) => {
-    await expect(
-      page.getByRole("link", { name: "List your company" }),
-    ).toBeVisible();
-
     // check if footer navigation links are visible
     const footer = page.getByRole("contentinfo");
+    await expect(
+      footer.getByRole("link", { name: "Submit a company" }),
+    ).toBeVisible();
     await expect(footer.getByRole("link", { name: "About" })).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Privacy Policy" }),
@@ -91,7 +92,7 @@ test.describe("Homepage e2e tests", () => {
 
   test("Search filter works", async ({ page }) => {
     const searchBox = page.getByRole("textbox", {
-      name: "Search by name or description",
+      name: "Search by name, description, category or city",
     });
     await searchBox.pressSequentially("Bosch", { delay: 40 });
 

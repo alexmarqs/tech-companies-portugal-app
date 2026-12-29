@@ -1,15 +1,23 @@
-import { Categories, Locations, NewBadge } from "@/components/CompanyItem";
+import { Categories, Locations, VerifiedBadge } from "@/components/CompanyItem";
 import { CopyUrlButton } from "@/components/CopyUrlButton";
 import { JsonLdScript } from "@/components/JsonLdScript";
 import { LinkUrlButton } from "@/components/LinkUrlButton";
 import { PageBreadcrumb } from "@/components/PageBreadcrumb";
 import { RelatedCompaniesCarousel } from "@/components/RelatedCompaniesCarousel";
+import { CompanyCover } from "@/components/companies/CompanyCover";
+import { CompanyMemberActions } from "@/components/companies/CompanyMemberActions";
+import {
+  ClaimCompanyStrip,
+  FeatureCompanyButton,
+  FeatureCompanyButtonSkeleton,
+} from "@/components/featured/CompanyCallouts";
 import { Container } from "@/components/ui/container";
 import {
   generateBreadcrumbJsonLd,
   generateCompanyJsonLd,
   generateJsonLdGraph,
 } from "@/lib/json-ld";
+import { isRemoteLocation } from "@/lib/locations";
 import {
   APP_URL,
   defaultMetadata,
@@ -30,6 +38,7 @@ import {
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next/types";
+import { Suspense } from "react";
 
 // force generation on demand for paths not known at build time
 // export const dynamicParams = true;
@@ -54,7 +63,19 @@ export async function generateMetadata({
   }
 
   const title = `${company.name} | Tech Company in Portugal`;
-  const description = company.description;
+  // The listing's own line is often a few words: add where the company is,
+  // so the search result says more than the title already does.
+  const places = company.locations
+    .filter((location) => !isRemoteLocation(location))
+    .slice(0, 3)
+    .join(", ");
+  const description = [
+    company.description.trim().replace(/\.?$/, "."),
+    places
+      ? `${company.name} is a tech company in ${places}, Portugal.`
+      : `${company.name} is a tech company in Portugal.`,
+    "Website, careers and similar companies.",
+  ].join(" ");
   const keywords = `${company.name}, Tech Company, Careers, Portugal`;
 
   const metadata: Metadata = {
@@ -97,6 +118,8 @@ export default async function CompanyPage({
   }
 
   const relatedCompanies = getRelatedCompanies(company, companies);
+  // Only a paid placement has an end date.
+  const isHandPicked = !!company.isFeatured && !company.featuredUntil;
 
   const companyJsonLd = generateCompanyJsonLd(company);
   const breadcrumbJsonLd = generateBreadcrumbJsonLd([
@@ -117,13 +140,19 @@ export default async function CompanyPage({
           variant="static"
           className="flex-1 space-y-6 px-4 sm:px-8 py-8"
         >
-          <div className="space-y-3">
+          <CompanyCover
+            slug={company.slug}
+            coverUrl={company.coverUrl}
+            brandColor={company.brandColor}
+            className="-mx-4 -mt-8 rounded-t-2xl sm:-mx-8"
+          />
+          <div className="relative -mt-14 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-linear-to-br from-primary/10 to-primary/5 text-primary font-bold text-lg shrink-0">
+                <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-card bg-linear-to-br from-primary/10 to-primary/5 text-primary font-bold text-lg shrink-0 ring-4 ring-card">
                   {company.logoUrl ? (
                     <img
-                      className="rounded-lg object-cover bg-white"
+                      className="size-full rounded-lg object-cover bg-white"
                       src={company.logoUrl}
                       alt={company.name}
                       width={48}
@@ -136,9 +165,27 @@ export default async function CompanyPage({
                 <h1 className="text-2xl font-bold tracking-tight">
                   {company.name}
                 </h1>
-                {company.isNew && <NewBadge />}
+                {company.isClaimed && <VerifiedBadge />}
               </div>
-              <CopyUrlButton />
+              <div className="flex flex-wrap items-center gap-3">
+                <CompanyMemberActions
+                  slug={company.slug}
+                  isClaimed={!!company.isClaimed}
+                />
+                {/* Reads `?featured=success` from the URL. */}
+                <Suspense
+                  fallback={
+                    isHandPicked ? null : <FeatureCompanyButtonSkeleton />
+                  }
+                >
+                  <FeatureCompanyButton
+                    slug={company.slug}
+                    name={company.name}
+                    isHandPicked={isHandPicked}
+                  />
+                </Suspense>
+                <CopyUrlButton />
+              </div>
             </div>
             <div className="flex flex-wrap items-center justify-start gap-4">
               <Locations locations={company.locations} />
@@ -185,6 +232,11 @@ export default async function CompanyPage({
               companyName={company.name}
             />
           </div>
+          <ClaimCompanyStrip
+            slug={company.slug}
+            name={company.name}
+            isClaimed={!!company.isClaimed}
+          />
         </Container>
 
         {relatedCompanies.length > 0 && (

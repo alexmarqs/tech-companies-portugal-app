@@ -3,6 +3,7 @@
 import { useKeepResultsInView } from "@/hooks/useKeepResultsInView";
 import { useScrollToResultsOnLanding } from "@/hooks/useScrollToResultsOnLanding";
 import { COMPANY_RESULTS_ID } from "@/lib/scroll-to-results";
+import { searchCompanies } from "@/lib/search-companies";
 import { LABELS_FILTER } from "@/lib/search-params";
 import { sortCompanies } from "@/lib/sort-companies";
 import { cn, matchCompanies } from "@/lib/utils";
@@ -37,8 +38,11 @@ export default function CompaniesList({
       sortCompanies(
         isDedicatedPage
           ? allCompanies
-          : allCompanies.filter((company) =>
-              matchCompanies(company, query, category, location),
+          : searchCompanies(
+              allCompanies.filter((company) =>
+                matchCompanies(company, category, location),
+              ),
+              query,
             ),
         sort,
       ),
@@ -120,7 +124,17 @@ export default function CompaniesList({
         </div>
         {!paginatedCompanies.length ? (
           <div className="flex min-h-[300px] flex-1 flex-col items-center justify-center gap-4 rounded-3xl border border-border/70 bg-card p-6 text-muted-foreground">
-            <EmptyState title="No companies match your filters. Try another search." />
+            <EmptyState title="No companies match your filters. Try another search.">
+              <p className="text-center text-sm">
+                Know a company we&apos;re missing?{" "}
+                <Link
+                  href="/submit"
+                  className="font-medium text-primary underline underline-offset-4 hover:opacity-70"
+                >
+                  Submit it
+                </Link>
+              </p>
+            </EmptyState>
           </div>
         ) : (
           <>
@@ -131,6 +145,15 @@ export default function CompaniesList({
             </div>
             <div className="mt-7">
               <CompaniesListPagination totalPages={totalPages} />
+              <p className="mt-6 text-center text-sm text-muted-foreground">
+                Know a tech company that&apos;s missing?{" "}
+                <Link
+                  href="/submit"
+                  className="font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  Submit it
+                </Link>
+              </p>
             </div>
           </>
         )}

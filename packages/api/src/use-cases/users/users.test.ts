@@ -11,6 +11,7 @@ const setup = () => {
   const calls: string[] = [];
   const users = {
     getProfile: vi.fn<UsersRepository["getProfile"]>(),
+    getVerifiedEmail: vi.fn<UsersRepository["getVerifiedEmail"]>(),
     updateProfile: vi.fn<UsersRepository["updateProfile"]>(async () => {}),
     listNotificationSettings: vi.fn<
       UsersRepository["listNotificationSettings"]

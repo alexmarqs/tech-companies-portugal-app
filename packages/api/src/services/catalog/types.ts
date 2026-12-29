@@ -34,4 +34,12 @@ export type CatalogService = {
   listCategories: () => Promise<FilterDefinition[]>;
   /** Locations with at least one company, in slug order. */
   listLocations: () => Promise<FilterDefinition[]>;
+  /**
+   * Category and location names as stored (README form, emoji included):
+   * the only values submissions and member edits may use.
+   */
+  listAllowedValues: () => Promise<{
+    categories: string[];
+    locations: string[];
+  }>;
 };

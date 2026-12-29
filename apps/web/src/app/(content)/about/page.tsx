@@ -1,3 +1,4 @@
+import { ContactCard } from "@/components/ContactCard";
 import {
   APP_URL,
   defaultOpenGraphMetadata,
@@ -13,6 +14,7 @@ const description =
 export const metadata: Metadata = {
   title,
   description,
+  alternates: { canonical: `${APP_URL}/about` },
   openGraph: {
     ...defaultOpenGraphMetadata,
     title,
@@ -86,9 +88,9 @@ export default function AboutPage() {
           <div className="flex flex-col gap-3">
             <p>
               Tech Companies Portugal is a directory of tech companies in
-              Portugal, from early-stage startups to global companies with
-              teams here. Search by name, or browse by category and location to
-              find who&apos;s building what, and where.
+              Portugal, from early-stage startups to global companies with teams
+              here. Search by name, or browse by category and location to find
+              who&apos;s building what, and where.
             </p>
             <p>
               It&apos;s a side project that keeps evolving: new features and
@@ -143,6 +145,12 @@ export default function AboutPage() {
             </p>
           </div>
         </section>
+
+        <ContactCard
+          title="Partnerships and press"
+          description="Want to partner with the directory, sponsor it or write about it? Send a note."
+          subject="Partnership with Tech Companies Portugal"
+        />
       </div>
     </div>
   );

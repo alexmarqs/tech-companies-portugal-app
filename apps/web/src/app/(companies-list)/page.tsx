@@ -2,7 +2,6 @@ import CompaniesList from "@/components/CompaniesList";
 import { FilterBar } from "@/components/FilterBar";
 import { JsonLdScript } from "@/components/JsonLdScript";
 import { TopCitiesBrowse } from "@/components/TopCitiesBrowse";
-import { WeeklyDigestBanner } from "@/components/WeeklyDigestBanner";
 import {
   generateJsonLdGraph,
   generateOrganizationJsonLd,
@@ -22,14 +21,13 @@ export default async function CompaniesPage() {
     <section className="relative flex flex-1 flex-col">
       <JsonLdScript graph={jsonLdGraph} />
       <TopCitiesBrowse companies={companies} className="mb-9" />
-      <div id="directory" className="scroll-mt-24">
+      <div id="directory" className="mb-12 scroll-mt-24">
         <FilterBar
           categoryOptions={availableCategories}
           locationOptions={availableLocations}
         />
         <CompaniesList allCompanies={companies} />
       </div>
-      <WeeklyDigestBanner className="mt-12 mb-12" />
     </section>
   );
 }

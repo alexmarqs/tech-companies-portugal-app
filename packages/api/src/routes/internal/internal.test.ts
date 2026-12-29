@@ -4,8 +4,17 @@ import { app } from "../../app";
 const USER_ID = "22222222-2222-4222-8222-222222222222";
 const KEY_ID = "11111111-1111-4111-8111-111111111111";
 
-const session = vi.hoisted(() => ({ userId: null as string | null }));
+const session = vi.hoisted(() => ({
+  userId: null as string | null,
+  authUser: null as {
+    id: string;
+    email: string;
+    email_confirmed_at?: string;
+  } | null,
+}));
 const db = vi.hoisted(() => ({
+  getCompanyInvitationById: vi.fn(),
+  acceptCompanyInvitation: vi.fn(),
   getApiKeysForUser: vi.fn(),
   revokeApiKey: vi.fn(),
   deleteInactiveApiKey: vi.fn(),
@@ -31,6 +40,7 @@ vi.mock("@tech-companies-portugal/db/server", () => ({
   createAdminClient: async () => admin,
   createClient: async () => ({
     auth: {
+      getUser: async () => ({ data: { user: session.authUser }, error: null }),
       getClaims: async () => ({
         data: session.userId ? { claims: { sub: session.userId } } : null,
         error: null,
@@ -49,6 +59,8 @@ vi.mock("@tech-companies-portugal/db/queries", async (importOriginal) => {
     AVATARS_BUCKET,
     deleteAuthUser,
     removeUserAvatars,
+    getCompanyInvitationById: db.getCompanyInvitationById,
+    acceptCompanyInvitation: db.acceptCompanyInvitation,
     getActiveApiKeyByHash: async () => null,
     getApiKeysForUser: db.getApiKeysForUser,
     revokeApiKey: db.revokeApiKey,
@@ -94,6 +106,7 @@ const jsonInit = (method: string, body: unknown): RequestInit => ({
 describe("internal API", () => {
   beforeEach(() => {
     session.userId = USER_ID;
+    session.authUser = null;
     vi.clearAllMocks();
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", SUPABASE_URL);
   });
@@ -104,6 +117,82 @@ describe("internal API", () => {
 
     expect(response.status).toBe(401);
     expect(db.getApiKeysForUser).not.toHaveBeenCalled();
+  });
+
+  it("requires sign-in for both invitation endpoints", async () => {
+    session.userId = null;
+    const path = `/invitations/${KEY_ID}`;
+
+    expect((await internalRequest(path)).status).toBe(401);
+    expect(
+      (await internalRequest(`${path}/accept`, jsonInit("POST", {}))).status,
+    ).toBe(401);
+    expect(db.getCompanyInvitationById).not.toHaveBeenCalled();
+    expect(db.acceptCompanyInvitation).not.toHaveBeenCalled();
+  });
+
+  it("rejects an unconfirmed email for both invitation endpoints", async () => {
+    session.authUser = { id: USER_ID, email: "invitee@example.com" };
+    const path = `/invitations/${KEY_ID}`;
+
+    expect((await internalRequest(path)).status).toBe(404);
+    expect(
+      (await internalRequest(`${path}/accept`, jsonInit("POST", {}))).status,
+    ).toBe(404);
+    expect(db.getCompanyInvitationById).not.toHaveBeenCalled();
+    expect(db.acceptCompanyInvitation).not.toHaveBeenCalled();
+  });
+
+  it("only returns invitation details to the matching verified recipient", async () => {
+    session.authUser = {
+      id: USER_ID,
+      email: "other@example.com",
+      email_confirmed_at: "2026-01-01T00:00:00Z",
+    };
+    db.getCompanyInvitationById.mockResolvedValue({
+      email: "invitee@example.com",
+      expires_at: new Date(Date.now() + 60_000).toISOString(),
+      company: {
+        slug: "acme",
+        name: "Acme",
+        logo_url: null,
+        archived_at: null,
+      },
+    });
+    const path = `/invitations/${KEY_ID}`;
+
+    const denied = await internalRequest(path);
+    expect(denied.status).toBe(404);
+    expect(await denied.text()).not.toContain("invitee@example.com");
+
+    session.authUser.email = "Invitee@Example.com";
+    const allowed = await internalRequest(path);
+    expect(allowed.status).toBe(200);
+    expect(allowed.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(await allowed.json()).toMatchObject({
+      email: "invitee@example.com",
+      company: { slug: "acme" },
+    });
+  });
+
+  it("takes the verified recipient for acceptance from Supabase Auth", async () => {
+    session.authUser = {
+      id: USER_ID,
+      email: "Invitee@Example.com",
+      email_confirmed_at: "2026-01-01T00:00:00Z",
+    };
+    db.acceptCompanyInvitation.mockResolvedValueOnce("acme");
+    const response = await internalRequest(
+      `/invitations/${KEY_ID}/accept`,
+      jsonInit("POST", { verifiedEmail: "different@example.com" }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(db.acceptCompanyInvitation).toHaveBeenCalledWith(admin, {
+      id: KEY_ID,
+      userId: USER_ID,
+      verifiedEmail: "invitee@example.com",
+    });
   });
 
   it("is hidden from the OpenAPI document and has no CORS", async () => {
@@ -162,7 +251,7 @@ describe("internal API", () => {
     expect(input).toMatchObject({
       user_id: USER_ID,
       name: "CI",
-      permission: "read",
+      permission: "read_write",
       rate_limit_per_minute: 60,
       key_prefix: created.key_prefix,
     });

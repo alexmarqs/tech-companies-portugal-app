@@ -48,22 +48,22 @@ export const CopyUrlButton = () => {
   };
 
   const icon = isCopied ? (
-    <Check className="shrink-0" size={14} aria-hidden="true" />
+    <Check className="shrink-0" aria-hidden="true" />
   ) : (
-    <Share2 className="shrink-0" size={14} aria-hidden="true" />
+    <Share2 className="shrink-0" aria-hidden="true" />
   );
 
   const label = isCopied ? "Copied!" : "Share";
 
   return (
     <Button
-      className="h-8 rounded-md px-4 text-xs"
+      size="sm"
       onClick={handleClick}
       aria-label={label}
       variant="outline"
     >
       {icon}
-      <span className="hidden sm:ml-1 sm:block">{label}</span>
+      <span className="hidden sm:block">{label}</span>
     </Button>
   );
 };

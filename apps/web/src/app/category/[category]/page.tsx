@@ -3,12 +3,16 @@ import CompaniesList from "@/components/CompaniesList";
 import { CompaniesListSkeleton } from "@/components/CompaniesListSkeleton";
 import { JsonLdScript } from "@/components/JsonLdScript";
 import { PageBreadcrumb } from "@/components/PageBreadcrumb";
-import { WeeklyDigestBanner } from "@/components/WeeklyDigestBanner";
+import { RelatedLinks } from "@/components/RelatedLinks";
 import {
   categoryHeadingParts,
   categoryPageDescription,
   categoryPageTitle,
 } from "@/lib/categories";
+import {
+  categoryLocationPath,
+  getCategoryLocations,
+} from "@/lib/category-locations";
 import {
   generateBreadcrumbJsonLd,
   generateItemListJsonLd,
@@ -93,6 +97,10 @@ export default async function CategoryPage({
     company.categories.includes(category),
   );
 
+  const citiesForCategory = getCategoryLocations(companies).filter(
+    (pair) => pair.category === category,
+  );
+
   const itemListJsonLd = generateItemListJsonLd(
     filteredCompanies,
     categoryPageTitle(category),
@@ -135,11 +143,21 @@ export default async function CategoryPage({
           </p>
         </div>
 
-        <div className="flex w-full flex-col gap-4">
+        <div className="mb-6">
+          <RelatedLinks
+            title="By city"
+            links={citiesForCategory.map((pair) => ({
+              href: categoryLocationPath(category, pair.location),
+              label: pair.location,
+              count: pair.count,
+            }))}
+          />
+        </div>
+
+        <div className="mb-12 flex w-full flex-col gap-4">
           <Suspense fallback={<CompaniesListSkeleton />}>
             <CompaniesList allCompanies={filteredCompanies} isDedicatedPage />
           </Suspense>
-          <WeeklyDigestBanner className="mt-6 mb-12" />
         </div>
       </div>
     </section>

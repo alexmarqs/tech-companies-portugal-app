@@ -13,7 +13,7 @@ import { Suspense } from "react";
 
 const title = "Sign in | Tech Companies Portugal";
 const description =
-  "Sign in to get weekly updates on new tech companies in Portugal. Access company profiles, discover career opportunities, and manage your preferences.";
+  "Sign in to get updates on new tech companies in Portugal. Access company profiles, discover career opportunities, and manage your preferences.";
 const keywords =
   "login, sign in, Portuguese tech community, tech companies Portugal, careers, account access";
 
@@ -68,8 +68,8 @@ export default function LoginPage() {
                 Join Portugal&apos;s tech community
               </h1>
               <p className="text-sm leading-relaxed text-muted-foreground">
-                Get the weekly company digest today—and be first to explore our
-                curated jobs experience when it launches.
+                Get the digest of new companies today—and be first to explore
+                our curated jobs experience when it launches.
               </p>
             </div>
 

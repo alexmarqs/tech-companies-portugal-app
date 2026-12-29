@@ -14,6 +14,7 @@ const description =
 export const metadata: Metadata = {
   title,
   description,
+  alternates: { canonical: `${APP_URL}/terms` },
   openGraph: {
     ...defaultOpenGraphMetadata,
     title,
@@ -27,7 +28,7 @@ export const metadata: Metadata = {
   },
 };
 
-const LAST_UPDATED = "March 2026";
+const LAST_UPDATED = "December 2026";
 
 export default function TermsPage() {
   return (
@@ -54,13 +55,14 @@ export default function TermsPage() {
           {[
             ["acceptance", "1. Acceptance of Terms"],
             ["description", "2. Description of Service"],
-            ["use", "3. Acceptable Use"],
-            ["ip", "4. Intellectual Property"],
-            ["privacy", "5. Privacy"],
-            ["disclaimers", "6. Disclaimers"],
-            ["liability", "7. Limitation of Liability"],
-            ["governing-law", "8. Governing Law"],
-            ["contact", "9. Contact"],
+            ["featured", "3. Featured Listings and Payments"],
+            ["use", "4. Acceptable Use"],
+            ["ip", "5. Intellectual Property"],
+            ["privacy", "6. Privacy"],
+            ["disclaimers", "7. Disclaimers"],
+            ["liability", "8. Limitation of Liability"],
+            ["governing-law", "9. Governing Law"],
+            ["contact", "10. Contact"],
           ].map(([id, label]) => (
             <li key={id}>
               <a
@@ -101,9 +103,10 @@ export default function TermsPage() {
           </h2>
           <div className="flex flex-col gap-3">
             <p>
-              Tech Companies Portugal is a free, open directory that aggregates
-              publicly available information about tech companies hiring in
-              Portugal. The Service is provided for informational purposes only.
+              Tech Companies Portugal is free to browse. The directory brings
+              together publicly available information about tech companies
+              hiring in Portugal. Companies can also receive paid Featured
+              placement.
             </p>
             <p>
               We do not guarantee the completeness, accuracy, or timeliness of
@@ -112,17 +115,62 @@ export default function TermsPage() {
             </p>
             <p>
               You may optionally create a free account using GitHub or Google
-              OAuth to subscribe to weekly email notifications about newly
-              listed companies. Account preferences, including notification
-              settings and account deletion, are available on your Settings
-              page.
+              OAuth to subscribe to email notifications about newly listed
+              companies. Account preferences, including notification settings
+              and account deletion, are available on your Settings page.
+            </p>
+          </div>
+        </section>
+
+        <section id="featured" className="scroll-mt-20">
+          <h2 className="text-base font-bold text-foreground mb-4">
+            3. Featured Listings and Payments
+          </h2>
+          <div className="flex flex-col gap-3">
+            <p>
+              A one-time payment highlights an existing company listing for 30
+              or 90 days. The placement starts when we receive payment
+              confirmation. If the company already has an active paid placement,
+              we add the purchased days to its end date. Placements do not renew
+              automatically.
+            </p>
+            <p>
+              Anyone can feature a listing. Buying placement gives you no
+              control over the company profile. We do not guarantee a particular
+              number of views, clicks or applications.
+            </p>
+            <p>
+              We use Stripe Managed Payments. Link is the merchant of record for
+              your purchase. The price includes applicable taxes, and the
+              payment terms shown at checkout also apply. Link collects payment,
+              handles applicable VAT and emails your receipt and invoice. We
+              provide the placement.
+            </p>
+            <p>
+              For billing questions or to request a refund, contact{" "}
+              <a
+                href="https://support.link.com/topics/sold-through-link"
+                className="text-primary underline underline-offset-4"
+              >
+                Link support
+              </a>
+              . For a missing or incorrect placement,{" "}
+              <a
+                href="#contact"
+                className="text-primary underline underline-offset-4"
+              >
+                contact us
+              </a>
+              . A full refund removes the days paid for by that purchase. A
+              partial refund leaves the placement unchanged. These terms do not
+              limit any rights you have under applicable law.
             </p>
           </div>
         </section>
 
         <section id="use" className="scroll-mt-20">
           <h2 className="text-base font-bold text-foreground mb-4">
-            3. Acceptable Use
+            4. Acceptable Use
           </h2>
           <div className="flex flex-col gap-3">
             <p>You agree not to:</p>
@@ -153,7 +201,7 @@ export default function TermsPage() {
 
         <section id="ip" className="scroll-mt-20">
           <h2 className="text-base font-bold text-foreground mb-4">
-            4. Intellectual Property
+            5. Intellectual Property
           </h2>
           <div className="flex flex-col gap-3">
             <p>
@@ -172,7 +220,7 @@ export default function TermsPage() {
 
         <section id="privacy" className="scroll-mt-20">
           <h2 className="text-base font-bold text-foreground mb-4">
-            5. Privacy
+            6. Privacy
           </h2>
           <p>
             Your use of the Service is also governed by our{" "}
@@ -189,7 +237,7 @@ export default function TermsPage() {
 
         <section id="disclaimers" className="scroll-mt-20">
           <h2 className="text-base font-bold text-foreground mb-4">
-            6. Disclaimers
+            7. Disclaimers
           </h2>
           <div className="flex flex-col gap-3">
             <p>
@@ -208,7 +256,7 @@ export default function TermsPage() {
 
         <section id="liability" className="scroll-mt-20">
           <h2 className="text-base font-bold text-foreground mb-4">
-            7. Limitation of Liability
+            8. Limitation of Liability
           </h2>
           <p>
             To the fullest extent permitted by applicable law, Tech Companies
@@ -221,7 +269,7 @@ export default function TermsPage() {
 
         <section id="governing-law" className="scroll-mt-20">
           <h2 className="text-base font-bold text-foreground mb-4">
-            8. Governing Law
+            9. Governing Law
           </h2>
           <p>
             These Terms of Service shall be governed by and construed in
@@ -232,7 +280,7 @@ export default function TermsPage() {
 
         <section id="contact" className="scroll-mt-20">
           <h2 className="text-base font-bold text-foreground mb-4">
-            9. Contact
+            10. Contact
           </h2>
           <p>
             If you have questions about these Terms, or if you believe your

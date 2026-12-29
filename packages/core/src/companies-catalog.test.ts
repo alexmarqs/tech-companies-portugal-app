@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   type CompanyRow,
   buildCompaniesCatalog,
+  expireEndedPlacements,
   isNewCompany,
 } from "./companies-catalog";
 
@@ -20,9 +21,13 @@ const row = (
   categories: ["SaaS"],
   locations: ["Lisboa"],
   logo_url: null,
+  cover_url: null,
+  brand_color: null,
   is_featured: false,
+  featured_until: null,
   updated_at: "2026-09-01T00:00:00+00:00",
   created_at: "2026-09-01T00:00:00+00:00",
+  is_claimed: false,
   ...overrides,
 });
 
@@ -38,6 +43,18 @@ describe("isNewCompany", () => {
 });
 
 describe("buildCompaniesCatalogue", () => {
+  it("marks companies with an owner as claimed", () => {
+    const { companies } = buildCompaniesCatalog(
+      [row("a", { is_claimed: true }), row("b")],
+      NOW,
+    );
+
+    expect(companies.map((company) => company.isClaimed)).toEqual([
+      true,
+      false,
+    ]);
+  });
+
   it("maps createdAt and isNew from rows", () => {
     const { companies } = buildCompaniesCatalog(
       [
@@ -67,6 +84,25 @@ describe("buildCompaniesCatalogue", () => {
       instagramUrl: "https://www.instagram.com/realtyboostai/",
       facebookUrl: "https://www.facebook.com/profile.php?id=61554673853233",
     });
+  });
+
+  it("features paid placements only until they end", () => {
+    const { companies } = buildCompaniesCatalog(
+      [
+        row("active", { featured_until: "2026-11-10T00:00:00Z" }),
+        row("ended", { featured_until: "2026-11-09T08:59:59Z" }),
+        row("aaa-plain"),
+      ],
+      NOW,
+    );
+
+    expect(
+      companies.map(({ slug, isFeatured }) => ({ slug, isFeatured })),
+    ).toEqual([
+      { slug: "active", isFeatured: true },
+      { slug: "aaa-plain", isFeatured: false },
+      { slug: "ended", isFeatured: false },
+    ]);
   });
 
   it("lists featured companies first, then by name", () => {
@@ -110,5 +146,45 @@ describe("buildCompaniesCatalogue", () => {
     ]);
 
     expect(updatedAtISODate).toBe("2026-09-20T10:30:00.000Z");
+  });
+});
+
+describe("expireEndedPlacements", () => {
+  const cached = buildCompaniesCatalog(
+    [
+      row("alpha"),
+      row("paid", { featured_until: "2026-11-09T12:00:00Z" }),
+      row("picked", {
+        is_featured: true,
+        featured_until: "2026-11-09T12:00:00Z",
+      }),
+      row("zulu", { featured_until: "2026-11-20T00:00:00Z" }),
+    ],
+    NOW,
+  );
+  const slugs = (catalog: typeof cached) =>
+    catalog.companies.map((company) => company.slug);
+
+  it("returns the cached catalogue untouched while nothing has ended", () => {
+    expect(slugs(cached)).toEqual(["paid", "picked", "zulu", "alpha"]);
+    expect(expireEndedPlacements(cached, NOW)).toBe(cached);
+  });
+
+  it("drops a paid placement the moment it ends, back into name order", () => {
+    const later = expireEndedPlacements(
+      cached,
+      new Date("2026-11-09T12:00:00Z"),
+    );
+
+    expect(slugs(later)).toEqual(["picked", "zulu", "alpha", "paid"]);
+    expect(
+      later.companies.find((company) => company.slug === "paid")?.isFeatured,
+    ).toBe(false);
+  });
+
+  it("keeps a hand-picked company featured whatever its paid end date", () => {
+    const later = expireEndedPlacements(cached, new Date("2027-01-01"));
+
+    expect(slugs(later)).toEqual(["picked", "alpha", "paid", "zulu"]);
   });
 });

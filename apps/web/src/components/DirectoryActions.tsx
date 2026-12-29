@@ -2,8 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/lib/contexts/SessionContext";
-import { SettingsTab } from "@/lib/search-params";
-import { ArrowRight, Bell } from "lucide-react";
+import { ArrowRight, LayoutDashboard } from "lucide-react";
 import Link from "next/link";
 
 export function DirectoryActions() {
@@ -41,18 +40,18 @@ export function DirectoryActions() {
         className="w-full rounded-full px-6 shadow-lg shadow-primary/20 sm:w-auto"
         asChild
       >
-        <Link
-          href={
-            isAuthenticated
-              ? `/settings?tab=${SettingsTab.NOTIFICATIONS}`
-              : "/login"
-          }
-        >
+        <Link href={isAuthenticated ? "/settings" : "/login"}>
           {isAuthenticated ? (
-            <Bell data-icon="inline-start" aria-hidden="true" />
-          ) : null}
-          {isAuthenticated ? "Manage updates" : "Join the community"}
-          <ArrowRight data-icon="inline-end" aria-hidden="true" />
+            <>
+              <LayoutDashboard data-icon="inline-start" aria-hidden="true" />
+              Dashboard
+            </>
+          ) : (
+            <>
+              Join the community
+              <ArrowRight data-icon="inline-end" aria-hidden="true" />
+            </>
+          )}
         </Link>
       </Button>
       <Button

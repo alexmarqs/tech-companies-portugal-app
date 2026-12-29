@@ -1,6 +1,10 @@
 import type { DbClient, Tables, TablesInsert } from "../types";
 
-/** What the site renders from: `buildCompaniesCatalog` maps these. */
+/**
+ * What the site renders from: `buildCompaniesCatalog` maps these.
+ * `is_claimed`: the company has an owner in `company_members`.
+ * `featured_until`: end of its paid "Featured" placement, if any.
+ */
 export type CompanyRow = Pick<
   Tables<"companies">,
   | "slug"
@@ -14,48 +18,19 @@ export type CompanyRow = Pick<
   | "categories"
   | "locations"
   | "logo_url"
+  | "cover_url"
+  | "brand_color"
   | "is_featured"
+  | "featured_until"
   | "updated_at"
   | "created_at"
->;
+> & { is_claimed: boolean };
 
 const COMPANY_ROW_COLUMNS =
-  "slug, name, description, website_url, careers_url, github_url, instagram_url, facebook_url, categories, locations, logo_url, is_featured, updated_at, created_at";
+  "slug, name, description, website_url, careers_url, github_url, instagram_url, facebook_url, categories, locations, logo_url, cover_url, brand_color, is_featured, featured_until, updated_at, created_at, company_members(role)";
 
-/** What the README import diffs against (`planCompanyImport`). */
-export type ExistingCompany = Pick<
-  Tables<"companies">,
-  | "slug"
-  | "name"
-  | "description"
-  | "website_url"
-  | "careers_url"
-  | "github_url"
-  | "categories"
-  | "locations"
-  | "logo_url"
-  | "is_featured"
-  | "archived_at"
-  | "source"
->;
-
-const EXISTING_COMPANY_COLUMNS =
-  "slug, name, description, website_url, careers_url, github_url, categories, locations, logo_url, is_featured, archived_at, source";
-
-export type CompanyUpsert = TablesInsert<"companies"> &
-  Pick<
-    Tables<"companies">,
-    | "name"
-    | "description"
-    | "website_url"
-    | "careers_url"
-    | "github_url"
-    | "categories"
-    | "locations"
-    | "logo_url"
-    | "is_featured"
-    | "archived_at"
-  >;
+const hasOwner = (members: { role: string }[]) =>
+  members.some((member) => member.role === "owner");
 
 /** Listed (non-archived) companies; `buildCompaniesCatalog` orders them. */
 export const getListedCompanyRows = async (
@@ -65,6 +40,29 @@ export const getListedCompanyRows = async (
     .from("companies")
     .select(COMPANY_ROW_COLUMNS)
     .is("archived_at", null);
+
+  if (error) throw error;
+
+  return data.map(({ company_members, ...row }) => ({
+    ...row,
+    is_claimed: hasOwner(company_members),
+  }));
+};
+
+/**
+ * Listed companies featured at `now`: hand-picked, or inside a paid
+ * placement. Name order.
+ */
+export const getListedFeaturedCompanies = async (
+  supabase: DbClient,
+  now: Date,
+): Promise<{ slug: string; name: string }[]> => {
+  const { data, error } = await supabase
+    .from("companies")
+    .select("slug, name")
+    .is("archived_at", null)
+    .or(`is_featured.eq.true,featured_until.gt.${now.toISOString()}`)
+    .order("name", { ascending: true });
 
   if (error) throw error;
 
@@ -99,42 +97,119 @@ export const getListedCompaniesCreatedAfter = async (
   return data;
 };
 
-/**
- * Every company row, archived and non-README ones included — the import
- * diffs against all of them and decides which it owns by `source`.
- */
-export const getAllCompanyRowsForImport = async (
+/** Identity, website and status of every company, for domain checks. */
+export type CompanyWebsite = Pick<
+  Tables<"companies">,
+  "id" | "slug" | "name" | "website_url" | "archived_at" | "source"
+>;
+
+/** Every company row (archived and any source): a few hundred, read whole. */
+export const getAllCompanyWebsites = async (
   supabase: DbClient,
-): Promise<ExistingCompany[]> => {
+): Promise<CompanyWebsite[]> => {
   const { data, error } = await supabase
     .from("companies")
-    .select(EXISTING_COMPANY_COLUMNS);
+    .select("id, slug, name, website_url, archived_at, source");
 
   if (error) throw error;
 
   return data;
 };
 
-/** Every slug in the table, archived and any source included. */
-export const getAllCompanySlugs = async (
+/** What a member edits, plus what the editor page shows read-only. */
+export type EditableCompany = Pick<
+  Tables<"companies">,
+  | "id"
+  | "slug"
+  | "name"
+  | "website_url"
+  | "description"
+  | "careers_url"
+  | "github_url"
+  | "instagram_url"
+  | "facebook_url"
+  | "categories"
+  | "locations"
+  | "logo_url"
+  | "cover_url"
+  | "brand_color"
+  | "is_featured"
+  | "featured_until"
+  | "updated_at"
+>;
+
+const EDITABLE_COMPANY_COLUMNS =
+  "id, slug, name, website_url, description, careers_url, github_url, instagram_url, facebook_url, categories, locations, logo_url, cover_url, brand_color, is_featured, featured_until, updated_at";
+
+/** A listed company by slug; null when missing or archived. */
+export const getListedCompanyBySlug = async (
   supabase: DbClient,
-): Promise<Set<string>> => {
-  const { data, error } = await supabase.from("companies").select("slug");
+  slug: string,
+): Promise<EditableCompany | null> => {
+  const { data, error } = await supabase
+    .from("companies")
+    .select(EDITABLE_COMPANY_COLUMNS)
+    .eq("slug", slug)
+    .is("archived_at", null)
+    .maybeSingle();
 
   if (error) throw error;
 
-  return new Set(data.map((row) => row.slug));
+  return data;
 };
 
-/** Fails on a duplicate slug (unique constraint) rather than overwriting. */
-export const insertCompany = async (
+/** A listed company by id; null when missing or archived. */
+export const getListedCompanyById = async (
   supabase: DbClient,
-  company: TablesInsert<"companies">,
-): Promise<{ slug: string; created_at: string }> => {
+  id: string,
+): Promise<EditableCompany | null> => {
   const { data, error } = await supabase
     .from("companies")
-    .insert(company)
-    .select("slug, created_at")
+    .select(EDITABLE_COMPANY_COLUMNS)
+    .eq("id", id)
+    .is("archived_at", null)
+    .maybeSingle();
+
+  if (error) throw error;
+
+  return data;
+};
+
+/** The listing fields a member may change. Never name, website or slug. */
+export type CompanyListingPatch = Partial<
+  Pick<
+    Tables<"companies">,
+    | "description"
+    | "website_url"
+    | "careers_url"
+    | "github_url"
+    | "instagram_url"
+    | "facebook_url"
+    | "categories"
+    | "locations"
+    | "logo_url"
+    | "cover_url"
+  >
+>;
+
+export const updateCompanyListing = async (
+  supabase: DbClient,
+  {
+    id,
+    patch,
+    updatedBy,
+  }: {
+    id: string;
+    patch: CompanyListingPatch;
+    updatedBy: string;
+  },
+): Promise<EditableCompany> => {
+  const { data, error } = await supabase
+    .from("companies")
+    .update({ ...patch, updated_by: updatedBy })
+    .eq("id", id)
+    .is("archived_at", null)
+    .select(EDITABLE_COMPANY_COLUMNS)
     .single();
 
   if (error) throw error;
@@ -142,39 +217,181 @@ export const insertCompany = async (
   return data;
 };
 
-export const upsertCompanies = async (
+/**
+ * Brings back an archived company with fresh details from an approved
+ * submission. Keeps its `id`, `slug`, `source` and `created_at`.
+ */
+export const restoreArchivedCompany = async (
   supabase: DbClient,
-  rows: CompanyUpsert[],
-) => {
-  if (rows.length === 0) return;
-
+  id: string,
+  fields: Pick<
+    Tables<"companies">,
+    | "name"
+    | "description"
+    | "website_url"
+    | "careers_url"
+    | "github_url"
+    | "categories"
+    | "locations"
+    | "source"
+  > & { logo_url?: string | null },
+): Promise<void> => {
   const { error } = await supabase
     .from("companies")
-    .upsert(rows, { onConflict: "slug" });
+    .update({ ...fields, archived_at: null })
+    .eq("id", id)
+    .not("archived_at", "is", null);
 
   if (error) throw error;
 };
 
-/**
- * Soft delete: `archived_at` hides a company instead of deleting the row, so
- * one that comes back to the README is restored with its original `id` and
- * `created_at` (and is not re-announced by the weekly digest).
- *
- * - Admin UI (later): archive first, hard-delete only archived rows. While the
- *   README sync runs it restores/re-inserts anything still in the README, so
- *   admin archives would need an `archived_reason` (or the sync turned off).
- * - Index: none needed at this size (a seq scan is cheaper). At tens of
- *   thousands of rows, add a partial index on `(created_at) where
- *   archived_at is null` for the digest query.
- */
-export const archiveCompanies = async (supabase: DbClient, slugs: string[]) => {
-  if (slugs.length === 0) return;
+/** Inserts and returns the new row's id and slug. */
+export const insertCompanyReturningId = async (
+  supabase: DbClient,
+  company: TablesInsert<"companies">,
+): Promise<{ id: string; slug: string }> => {
+  const { data, error } = await supabase
+    .from("companies")
+    .insert(company)
+    .select("id, slug")
+    .single();
 
+  if (error) throw error;
+
+  return data;
+};
+
+/** Listed companies without a logo, added after `since`. */
+export const getListedCompaniesWithoutLogo = async (
+  supabase: DbClient,
+  since: string,
+): Promise<{ id: string; slug: string; website_url: string }[]> => {
+  const { data, error } = await supabase
+    .from("companies")
+    .select("id, slug, website_url")
+    .is("archived_at", null)
+    .is("logo_url", null)
+    .gt("created_at", since)
+    .order("slug");
+
+  if (error) throw error;
+
+  return data;
+};
+
+/** Stores a logo found later; never replaces one set in the meantime. */
+export const setMissingCompanyLogo = async (
+  supabase: DbClient,
+  { id, logoUrl }: { id: string; logoUrl: string },
+): Promise<void> => {
   const { error } = await supabase
     .from("companies")
-    .update({ archived_at: new Date().toISOString() })
-    .in("slug", slugs)
-    .is("archived_at", null);
+    .update({ logo_url: logoUrl })
+    .eq("id", id)
+    .is("logo_url", null);
+
+  if (error) throw error;
+};
+
+/** Listed companies with a logo whose brand colour is still unknown. */
+export const getCompaniesForBrandColor = async (
+  supabase: DbClient,
+  { limit }: { limit: number },
+): Promise<{ id: string; slug: string; logo_url: string }[]> => {
+  const { data, error } = await supabase
+    .from("companies")
+    .select("id, slug, logo_url")
+    .is("archived_at", null)
+    .not("logo_url", "is", null)
+    .is("brand_color", null)
+    .order("slug")
+    .limit(limit);
+
+  if (error) throw error;
+
+  return data.flatMap((row) =>
+    row.logo_url
+      ? [{ id: row.id, slug: row.slug, logo_url: row.logo_url }]
+      : [],
+  );
+};
+
+/**
+ * A `#rrggbb` colour, or 'none' when the logo has no usable colour. Stored
+ * only while the company still has the logo it was worked out from
+ * (`logoUrl`): a logo replaced in the meantime keeps no colour, and the next
+ * run works it out from the new one.
+ */
+export const setCompanyBrandColor = async (
+  supabase: DbClient,
+  {
+    id,
+    logoUrl,
+    brandColor,
+  }: { id: string; logoUrl: string; brandColor: string },
+) => {
+  const { error } = await supabase
+    .from("companies")
+    .update({ brand_color: brandColor })
+    .eq("id", id)
+    .eq("logo_url", logoUrl);
+
+  if (error) throw error;
+};
+
+export type CompanyPlacementEnding = {
+  id: string;
+  slug: string;
+  name: string;
+  featured_until: string;
+};
+
+/**
+ * Listed companies whose paid placement ends after `from` and by `until`,
+ * and whose owner has not been reminded about that end date yet. Hand-picked
+ * (`is_featured`) companies are left out: nothing ends for them.
+ */
+export const getCompaniesWithPlacementEnding = async (
+  supabase: DbClient,
+  { from, until }: { from: Date; until: Date },
+): Promise<CompanyPlacementEnding[]> => {
+  const { data, error } = await supabase
+    .from("companies")
+    .select("id, slug, name, featured_until, featured_reminder_for")
+    .is("archived_at", null)
+    .eq("is_featured", false)
+    .gt("featured_until", from.toISOString())
+    .lte("featured_until", until.toISOString())
+    .order("featured_until");
+
+  if (error) throw error;
+
+  return data.flatMap((row) =>
+    row.featured_until &&
+    (!row.featured_reminder_for ||
+      Date.parse(row.featured_reminder_for) !== Date.parse(row.featured_until))
+      ? [
+          {
+            id: row.id,
+            slug: row.slug,
+            name: row.name,
+            featured_until: row.featured_until,
+          },
+        ]
+      : [],
+  );
+};
+
+/** Records that the owner was reminded about this end date. */
+export const setFeaturedReminderFor = async (
+  supabase: DbClient,
+  id: string,
+  featuredUntil: string,
+) => {
+  const { error } = await supabase
+    .from("companies")
+    .update({ featured_reminder_for: featuredUntil })
+    .eq("id", id);
 
   if (error) throw error;
 };

@@ -1,7 +1,9 @@
 import { hashApiKey } from "@tech-companies-portugal/security";
+import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../app";
-import { apiKeysUseCases } from "../composition-root";
+import { getApiKeysUseCases } from "../composition-root";
+import { withRequireApiKey } from "./api-key";
 
 const VALID_KEY = `tcp_live_${"a".repeat(43)}`;
 const UNKNOWN_KEY = `tcp_live_${"b".repeat(43)}`;
@@ -79,6 +81,30 @@ const okLimit = async () => ({
   reset: Date.now() + 60_000,
 });
 
+it.each([undefined, "Basic credentials", "Bearer"])(
+  "rejects a request without a bearer token before loading API key use cases (%j)",
+  async (authorization) => {
+    const loadApiKeys = vi.fn(getApiKeysUseCases);
+    const protectedApp = new Hono().get(
+      "/",
+      withRequireApiKey(loadApiKeys),
+      (c) => c.body(null, 204),
+    );
+
+    const headers = authorization
+      ? { Authorization: authorization }
+      : undefined;
+    const response = await protectedApp.request("/", { headers });
+
+    expect(response.status).toBe(401);
+    expect(response.headers.get("WWW-Authenticate")).toBe(
+      'Bearer realm="Tech Companies Portugal API"',
+    );
+    expect((await response.json()).error.code).toBe("invalid_api_key");
+    expect(loadApiKeys).not.toHaveBeenCalled();
+  },
+);
+
 describe("API key auth with Upstash", () => {
   beforeEach(() => {
     fakes.store.clear();
@@ -111,6 +137,33 @@ describe("API key auth with Upstash", () => {
 
     expect((await request(VALID_KEY)).status).toBe(503);
     expect(fakes.getActiveApiKeyByHash).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { prefix: "tcp:api-auth-lookup", lookupCalls: 0 },
+    { prefix: "tcp:api-rate-limit", lookupCalls: 1 },
+  ])("returns 503 when $prefix times out", async ({ prefix, lookupCalls }) => {
+    fakes.limit[prefix] = async () => ({
+      success: true,
+      reason: "timeout",
+      limit: 0,
+      remaining: 0,
+      reset: 0,
+    });
+    const errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      const response = await request(VALID_KEY);
+
+      expect(response.status).toBe(503);
+      expect(response.headers.get("Retry-After")).toBe("60");
+      expect((await response.json()).error.code).toBe(
+        "rate_limiter_unavailable",
+      );
+      expect(fakes.getActiveApiKeyByHash).toHaveBeenCalledTimes(lookupCalls);
+    } finally {
+      errorLog.mockRestore();
+    }
   });
 
   it("still rejects unknown keys while the rate limiter errors", async () => {
@@ -147,6 +200,7 @@ describe("API key auth with Upstash", () => {
     fakes.getActiveApiKeyByHash.mockResolvedValue(null);
     expect((await request(VALID_KEY)).status).toBe(200);
 
+    const apiKeysUseCases = await getApiKeysUseCases();
     await apiKeysUseCases.invalidateApiKeysUseCase(hashApiKey(VALID_KEY));
     expect((await request(VALID_KEY)).status).toBe(401);
   });
@@ -166,6 +220,7 @@ describe("API key auth with Upstash", () => {
     );
 
     // ...the key is revoked, then the lookup tries to cache the stale row.
+    const apiKeysUseCases = await getApiKeysUseCases();
     await apiKeysUseCases.invalidateApiKeysUseCase(hashApiKey(VALID_KEY));
     finishLookup();
     await inFlight;

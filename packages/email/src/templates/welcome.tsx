@@ -143,7 +143,7 @@ export default function WelcomeEmail({
                 <br />
                 <span style={{ color: "#d85f4a", fontWeight: 700 }}>03</span>
                 <span style={{ paddingLeft: "14px" }}>
-                  Receive the weekly digest when new companies land
+                  Receive the digest when new companies land
                 </span>
               </Text>
             </Section>

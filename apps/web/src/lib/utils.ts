@@ -6,16 +6,12 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+/** Whether a company passes the category and city filters. */
 export const matchCompanies = (
   company: Company,
-  query: string,
   category: string,
   location: string,
 ) => {
-  const searchTerm = `${company.name} ${company.description}`.toLowerCase();
-
-  const matchesQuery = !query || searchTerm.includes(query.toLowerCase());
-
   const matchesCategory =
     !category ||
     category === "all" ||
@@ -28,7 +24,7 @@ export const matchCompanies = (
       ? company.locations.includes(location)
       : company.locations === location);
 
-  return matchesQuery && matchesCategory && matchesLocation;
+  return matchesCategory && matchesLocation;
 };
 
 export const PUBLIC_CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL;

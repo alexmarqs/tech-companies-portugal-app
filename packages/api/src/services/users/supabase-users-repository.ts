@@ -2,68 +2,47 @@ import {
   deleteAuthUser,
   getNotificationSettingsByUserId,
   getUserProfileById,
+  getVerifiedAuthEmail,
   updateUserProfileById,
   upsertNotificationSetting,
 } from "@tech-companies-portugal/db/queries";
 import { createAdminClient } from "@tech-companies-portugal/db/server";
+import { withAdapterError } from "../../lib/adapter-error";
 import type { UsersRepository } from "./types";
 
+const ADAPTER = "SupabaseUsersRepository";
+
 export const createSupabaseUsersRepository = (): UsersRepository => ({
-  async getProfile(userId) {
-    try {
-      return await getUserProfileById(await createAdminClient(), userId);
-    } catch (error) {
-      throw new Error("[SupabaseUsersRepository] Error getting user profile", {
-        cause: error,
-      });
-    }
-  },
+  getProfile: (userId) =>
+    withAdapterError(ADAPTER, "getting user profile", async () =>
+      getUserProfileById(await createAdminClient(), userId),
+    ),
 
-  async updateProfile(userId, patch) {
-    try {
-      await updateUserProfileById(await createAdminClient(), userId, patch);
-    } catch (error) {
-      throw new Error("[SupabaseUsersRepository] Error updating user profile", {
-        cause: error,
-      });
-    }
-  },
+  getVerifiedEmail: (userId) =>
+    withAdapterError(ADAPTER, "getting verified email", async () =>
+      getVerifiedAuthEmail(await createAdminClient(), userId),
+    ),
 
-  async listNotificationSettings(userId) {
-    try {
-      return await getNotificationSettingsByUserId(
-        await createAdminClient(),
-        userId,
-      );
-    } catch (error) {
-      throw new Error(
-        "[SupabaseUsersRepository] Error listing notification settings",
-        { cause: error },
-      );
-    }
-  },
+  updateProfile: (userId, patch) =>
+    withAdapterError(ADAPTER, "updating user profile", async () =>
+      updateUserProfileById(await createAdminClient(), userId, patch),
+    ),
 
-  async upsertNotificationSetting(userId, setting) {
-    try {
-      return await upsertNotificationSetting(await createAdminClient(), {
+  listNotificationSettings: (userId) =>
+    withAdapterError(ADAPTER, "listing notification settings", async () =>
+      getNotificationSettingsByUserId(await createAdminClient(), userId),
+    ),
+
+  upsertNotificationSetting: (userId, setting) =>
+    withAdapterError(ADAPTER, "upserting notification setting", async () =>
+      upsertNotificationSetting(await createAdminClient(), {
         ...setting,
         user_id: userId,
-      });
-    } catch (error) {
-      throw new Error(
-        "[SupabaseUsersRepository] Error upserting notification setting",
-        { cause: error },
-      );
-    }
-  },
+      }),
+    ),
 
-  async deleteUser(userId) {
-    try {
-      await deleteAuthUser(await createAdminClient(), userId);
-    } catch (error) {
-      throw new Error("[SupabaseUsersRepository] Error deleting user", {
-        cause: error,
-      });
-    }
-  },
+  deleteUser: (userId) =>
+    withAdapterError(ADAPTER, "deleting user", async () =>
+      deleteAuthUser(await createAdminClient(), userId),
+    ),
 });

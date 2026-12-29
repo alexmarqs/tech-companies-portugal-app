@@ -1,3 +1,4 @@
+import { ContactCard } from "@/components/ContactCard";
 import { Badge } from "@/components/ui/badge";
 import {
   APP_URL,
@@ -5,24 +6,18 @@ import {
   defaultTwitterMetadata,
 } from "@/lib/metadata";
 import { cn } from "@/lib/utils";
-import {
-  ArrowRight,
-  Bot,
-  Braces,
-  type LucideIcon,
-  Package,
-  Terminal,
-} from "lucide-react";
+import { ArrowRight, Bot, Braces, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import type { Metadata } from "next/types";
 
 const title = "Integrations | Tech Companies Portugal";
 const description =
-  "Use the Tech Companies Portugal directory in your AI assistant, your code or your terminal";
+  "Use the Tech Companies Portugal directory in your own app with the REST API. AI assistant integrations are coming soon.";
 
 export const metadata: Metadata = {
   title,
   description,
+  alternates: { canonical: `${APP_URL}/integrations` },
   openGraph: {
     ...defaultOpenGraphMetadata,
     title,
@@ -59,19 +54,6 @@ const integrations: Integration[] = [
     description:
       "Ask Claude, ChatGPT or Cursor about Portuguese tech companies while you research, recruit or job hunt.",
     icon: Bot,
-  },
-  {
-    name: "Command line",
-    label: "CLI",
-    description: "Search and filter companies straight from your terminal.",
-    icon: Terminal,
-  },
-  {
-    name: "TypeScript SDK",
-    label: "SDK",
-    description:
-      "A typed client for the REST API, for your TypeScript or JavaScript project.",
-    icon: Package,
   },
 ];
 
@@ -149,16 +131,22 @@ export default function IntegrationsPage() {
           Use the directory anywhere
         </h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
-          Bring every company listed on Tech Companies Portugal into your AI
-          assistant, your code or your terminal.
+          Explore ways to use the directory in your app or AI assistant.
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         {integrations.map((integration) => (
           <IntegrationCard key={integration.name} integration={integration} />
         ))}
       </div>
+
+      <ContactCard
+        className="mt-8"
+        title="Building something with the data?"
+        description="Need higher limits, a field the API doesn't have, or an integration that isn't listed? Tell us what you're building."
+        subject="Integrations on Tech Companies Portugal"
+      />
     </div>
   );
 }

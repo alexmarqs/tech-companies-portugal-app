@@ -1,5 +1,5 @@
 import { OpenAPIHono, createRoute, z } from "@hono/zod-openapi";
-import { apiKeysUseCases } from "../../../composition-root";
+import { getApiKeysUseCases } from "../../../composition-root";
 import type { SessionEnv } from "../../../middleware/session";
 import { zodValidationHook } from "../../../middleware/zod-validation-hook";
 import { ErrorSchema, jsonContent } from "../../../openapi-schema-helpers";
@@ -67,10 +67,12 @@ export const apiKeysApp = new OpenAPIHono<SessionEnv>({
   defaultHook: zodValidationHook,
 })
   .openapi(listApiKeysRoute, async (c) => {
+    const apiKeysUseCases = await getApiKeysUseCases();
     const apiKeys = await apiKeysUseCases.listApiKeysUseCase(c.get("userId"));
     return c.json(apiKeys.map(toApiKeyResponse), 200);
   })
   .openapi(createApiKeyRoute, async (c) => {
+    const apiKeysUseCases = await getApiKeysUseCases();
     const created = await apiKeysUseCases.createApiKeyUseCase(
       c.get("userId"),
       c.req.valid("json"),
@@ -78,6 +80,7 @@ export const apiKeysApp = new OpenAPIHono<SessionEnv>({
     return c.json(toCreatedApiKeyResponse(created), 201);
   })
   .openapi(revokeApiKeyRoute, async (c) => {
+    const apiKeysUseCases = await getApiKeysUseCases();
     await apiKeysUseCases.revokeApiKeyUseCase(
       c.get("userId"),
       c.req.valid("param").id,
@@ -85,6 +88,7 @@ export const apiKeysApp = new OpenAPIHono<SessionEnv>({
     return c.body(null, 204);
   })
   .openapi(deleteApiKeyRoute, async (c) => {
+    const apiKeysUseCases = await getApiKeysUseCases();
     await apiKeysUseCases.deleteApiKeyUseCase(
       c.get("userId"),
       c.req.valid("param").id,

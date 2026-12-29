@@ -1,4 +1,5 @@
 import type {
+  ApiKeyPermission,
   ApiKeyPrincipal,
   ApiKeySummary,
 } from "../../services/api-keys/types";
@@ -12,6 +13,8 @@ export type AuthenticateResult =
 
 export type CreateApiKeyInput = {
   name: string;
+  /** `read_write` also edits the companies the user manages. */
+  permission: ApiKeyPermission;
   /** Null for a key that never expires. */
   expiresInDays: number | null;
 };

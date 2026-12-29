@@ -3,7 +3,10 @@ import {
   removeUserAvatars,
 } from "@tech-companies-portugal/db/queries";
 import { createAdminClient } from "@tech-companies-portugal/db/server";
+import { withAdapterError } from "../../lib/adapter-error";
 import type { AvatarStorage } from "./types";
+
+const ADAPTER = "SupabaseAvatarStorage";
 
 /** One plain file name (`avatar.png`), never a path or an encoded segment. */
 const AVATAR_FILE_NAME = /^[\w-]+(\.[\w-]+)*$/;
@@ -29,13 +32,8 @@ export const createSupabaseAvatarStorage = (): AvatarStorage => ({
     return AVATAR_FILE_NAME.test(pathname.slice(folder.length));
   },
 
-  async removeAllForUser(userId) {
-    try {
-      await removeUserAvatars(await createAdminClient(), userId);
-    } catch (error) {
-      throw new Error("[SupabaseAvatarStorage] Error removing user avatars", {
-        cause: error,
-      });
-    }
-  },
+  removeAllForUser: (userId) =>
+    withAdapterError(ADAPTER, "removing user avatars", async () =>
+      removeUserAvatars(await createAdminClient(), userId),
+    ),
 });

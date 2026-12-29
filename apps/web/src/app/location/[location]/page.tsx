@@ -3,7 +3,11 @@ import CompaniesList from "@/components/CompaniesList";
 import { CompaniesListSkeleton } from "@/components/CompaniesListSkeleton";
 import { JsonLdScript } from "@/components/JsonLdScript";
 import { PageBreadcrumb } from "@/components/PageBreadcrumb";
-import { WeeklyDigestBanner } from "@/components/WeeklyDigestBanner";
+import { RelatedLinks } from "@/components/RelatedLinks";
+import {
+  categoryLocationPath,
+  getCategoryLocations,
+} from "@/lib/category-locations";
 import {
   generateBreadcrumbJsonLd,
   generateItemListJsonLd,
@@ -22,6 +26,7 @@ import {
   defaultTwitterMetadata,
 } from "@/lib/metadata";
 import type { NextParams } from "@/lib/types";
+import { normalizeText } from "@tech-companies-portugal/core";
 import { getParsedCompaniesData } from "@tech-companies-portugal/core/server";
 import type { Metadata } from "next";
 import { Suspense } from "react";
@@ -88,6 +93,10 @@ export default async function LocationPage({
     company.locations.includes(location),
   );
 
+  const categoriesHere = getCategoryLocations(companies).filter(
+    (pair) => pair.location === location,
+  );
+
   const itemListJsonLd = generateItemListJsonLd(
     filteredCompanies,
     locationPageTitle(location),
@@ -129,11 +138,21 @@ export default async function LocationPage({
           </p>
         </div>
 
-        <div className="flex w-full flex-col gap-4">
+        <div className="mb-6">
+          <RelatedLinks
+            title={`By sector in ${location}`}
+            links={categoriesHere.map((pair) => ({
+              href: categoryLocationPath(pair.category, location),
+              label: normalizeText(pair.category),
+              count: pair.count,
+            }))}
+          />
+        </div>
+
+        <div className="mb-12 flex w-full flex-col gap-4">
           <Suspense fallback={<CompaniesListSkeleton />}>
             <CompaniesList allCompanies={filteredCompanies} isDedicatedPage />
           </Suspense>
-          <WeeklyDigestBanner className="mt-6 mb-12" />
         </div>
       </div>
     </section>

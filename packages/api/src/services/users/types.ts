@@ -17,6 +17,12 @@ export type NotificationSettingInput = {
 
 export type UsersRepository = {
   getProfile: (userId: string) => Promise<UserProfile>;
+  /**
+   * The user's confirmed email from Supabase Auth, lowercased; null when it
+   * is not confirmed. Ownership decisions use this, never `profile.email`,
+   * which the user can change.
+   */
+  getVerifiedEmail: (userId: string) => Promise<string | null>;
   updateProfile: (userId: string, patch: UserProfilePatch) => Promise<void>;
   listNotificationSettings: (userId: string) => Promise<NotificationSetting[]>;
   /** Upserts on (user, channel, type). */

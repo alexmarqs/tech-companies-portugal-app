@@ -2,13 +2,14 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import { cors } from "hono/cors";
 import { RETAINED_304_HEADERS, etag } from "hono/etag";
 import { secureHeaders } from "hono/secure-headers";
-import { apiKeysUseCases } from "../../composition-root";
+import { getApiKeysUseCases } from "../../composition-root";
 import { API_TITLE, API_VERSION } from "../../config";
 import { withRequireApiKey } from "../../middleware/api-key";
 import { zodValidationHook } from "../../middleware/zod-validation-hook";
 import { categoriesApp } from "./categories";
 import { companiesApp } from "./companies";
 import { locationsApp } from "./locations";
+import { submissionsApp } from "./submissions";
 
 /** Document metadata; `servers` is added per request, or by `openapi:export`. */
 export const v1OpenApiConfig = {
@@ -24,9 +25,13 @@ export const v1OpenApiConfig = {
     ].join("\n"),
   },
   tags: [
-    { name: "Companies", description: "Company discovery" },
+    {
+      name: "Companies",
+      description: "Company discovery, and edits to companies you manage",
+    },
     { name: "Categories", description: "Supported categories" },
     { name: "Locations", description: "Supported locations" },
+    { name: "Submissions", description: "Propose companies for review" },
   ],
   security: [{ bearerAuth: [] }],
 };
@@ -51,7 +56,7 @@ v1App.use(
   "*",
   cors({
     origin: "*",
-    allowMethods: ["GET", "HEAD", "OPTIONS"],
+    allowMethods: ["GET", "HEAD", "POST", "PATCH", "PUT", "OPTIONS"],
     allowHeaders: ["Authorization", "Content-Type", "If-None-Match"],
     exposeHeaders: [
       "ETag",
@@ -73,7 +78,7 @@ v1App.doc31("/openapi.json", (c) => ({
 }));
 
 // Authentication and customer-specific quotas run before route handlers.
-v1App.use("*", withRequireApiKey(apiKeysUseCases));
+v1App.use("*", withRequireApiKey(getApiKeysUseCases));
 
 // Clients that re-check send If-None-Match and get an empty 304 back. etag()
 // strips a 304 down to `retainedHeaders`: keep CORS (or browsers on other
@@ -97,5 +102,6 @@ v1App.use(
 v1App.route("/companies", companiesApp);
 v1App.route("/categories", categoriesApp);
 v1App.route("/locations", locationsApp);
+v1App.route("/submissions", submissionsApp);
 
 export { v1App };

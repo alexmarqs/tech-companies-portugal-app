@@ -33,6 +33,10 @@ const setup = () => {
     listLocations: vi.fn<CatalogService["listLocations"]>(async () => [
       { slug: "lisboa", name: "Lisboa", companyCount: 1 },
     ]),
+    listAllowedValues: vi.fn<CatalogService["listAllowedValues"]>(async () => ({
+      categories: ["FinTech 💳"],
+      locations: ["Lisboa"],
+    })),
   } satisfies CatalogService;
 
   return {

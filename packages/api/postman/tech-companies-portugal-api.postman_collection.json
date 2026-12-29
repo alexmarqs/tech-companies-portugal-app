@@ -6,16 +6,43 @@
   },
   "auth": {
     "type": "bearer",
-    "bearer": [{ "key": "token", "value": "{{apiKey}}", "type": "string" }]
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{apiKey}}",
+        "type": "string"
+      }
+    ]
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:3000/api/v1" },
-    { "key": "apiKey", "value": "" },
-    { "key": "companySlug", "value": "25friday" },
-    { "key": "category", "value": "automotive" },
-    { "key": "location", "value": "lisboa" },
-    { "key": "cursor", "value": "" },
-    { "key": "companyEtag", "value": "" }
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api/v1"
+    },
+    {
+      "key": "apiKey",
+      "value": ""
+    },
+    {
+      "key": "companySlug",
+      "value": "25friday"
+    },
+    {
+      "key": "category",
+      "value": "automotive"
+    },
+    {
+      "key": "location",
+      "value": "lisboa"
+    },
+    {
+      "key": "cursor",
+      "value": ""
+    },
+    {
+      "key": "companyEtag",
+      "value": ""
+    }
   ],
   "item": [
     {
@@ -24,18 +51,26 @@
         {
           "name": "OpenAPI spec (public)",
           "request": {
-            "auth": { "type": "noauth" },
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "url": "{{baseUrl}}/openapi.json"
           }
         },
         {
           "name": "List categories",
-          "request": { "method": "GET", "url": "{{baseUrl}}/categories" }
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/categories"
+          }
         },
         {
           "name": "List locations",
-          "request": { "method": "GET", "url": "{{baseUrl}}/locations" }
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/locations"
+          }
         }
       ]
     },
@@ -119,8 +154,152 @@
           "description": "Run \"Get company\" first: it stores the `ETag` in `companyEtag`. While the company is unchanged this returns an empty 304, with CORS, rate limit and request id headers kept.",
           "request": {
             "method": "GET",
-            "header": [{ "key": "If-None-Match", "value": "{{companyEtag}}" }],
+            "header": [
+              {
+                "key": "If-None-Match",
+                "value": "{{companyEtag}}"
+              }
+            ],
             "url": "{{baseUrl}}/companies/{{companySlug}}"
+          }
+        },
+        {
+          "name": "Update a company you manage",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Payments infrastructure for Portuguese SMEs.\",\n  \"careersUrl\": \"https://acme.pt/careers\",\n  \"categories\": [\n    \"fintech\"\n  ],\n  \"locations\": [\n    \"lisboa\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/companies/{{companySlug}}",
+            "description": "Changes the listing of a company the key's user is a member of (claimed it, or was invited). Send only the fields to change; live at once. Name and slug are locked, `websiteUrl` must stay on the same domain, `\"\"` clears a URL field. Needs a key created with \"Read and edit\" access."
+          }
+        },
+        {
+          "name": "Set the cover from an image link",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"coverUrl\": \"https://acme.pt/header.jpg\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/companies/{{companySlug}}",
+            "description": "`coverUrl` takes an `https` link to an image hosted elsewhere. Needs a key created with \"Read and edit\" access."
+          }
+        },
+        {
+          "name": "Upload a cover image",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [],
+                  "description": "JPEG, PNG or WebP, up to 2 MB."
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/companies/{{companySlug}}/cover",
+            "description": "Multipart upload of the company page's header image (choose a file for `file`). Replaces the current cover. Needs a key created with \"Read and edit\" access."
+          }
+        },
+        {
+          "name": "Remove the cover",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"coverUrl\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/companies/{{companySlug}}",
+            "description": "`\"\"` removes the cover, uploaded or linked. Needs a key created with \"Read and edit\" access."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Submissions",
+      "item": [
+        {
+          "name": "Submit a company",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Acme Labs\",\n  \"websiteUrl\": \"https://acme-labs.example.pt\",\n  \"description\": \"Developer tooling for Portuguese SMEs.\",\n  \"categories\": [\n    \"fintech\"\n  ],\n  \"locations\": [\n    \"lisboa\"\n  ],\n  \"careersUrl\": \"https://acme-labs.example.pt/careers\",\n  \"githubUrl\": \"https://github.com/acme-labs\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/submissions",
+            "description": "Queues a company for review (201, `status: pending`). Categories and locations take names or slugs; a city not listed yet goes in `otherLocation`. 5 per hour per key, and 5 waiting for review at once per account (409, `limit_reached`)."
+          }
+        },
+        {
+          "name": "Submit with a new city",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Atlantic Robotics\",\n  \"websiteUrl\": \"https://atlantic-robotics.example.pt\",\n  \"description\": \"Autonomous boats for ocean research.\",\n  \"categories\": [\n    \"robotics\"\n  ],\n  \"locations\": [],\n  \"otherLocation\": \"Peniche\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/submissions"
           }
         }
       ]
@@ -131,7 +310,9 @@
         {
           "name": "401 - missing API key",
           "request": {
-            "auth": { "type": "noauth" },
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "url": "{{baseUrl}}/categories"
           }
@@ -155,6 +336,120 @@
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/companies/does-not-exist"
+          }
+        },
+        {
+          "name": "400 - submission with unknown category",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Acme\",\n  \"websiteUrl\": \"https://acme.example.pt\",\n  \"description\": \"Something.\",\n  \"categories\": [\n    \"not-a-category\"\n  ],\n  \"locations\": [\n    \"lisboa\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/submissions"
+          }
+        },
+        {
+          "name": "409 - company already listed",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Listed company\",\n  \"websiteUrl\": \"https://www.25friday.com\",\n  \"description\": \"Already in the directory.\",\n  \"categories\": [\n    \"fintech\"\n  ],\n  \"locations\": [\n    \"lisboa\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/submissions",
+            "description": "Use the website of a listed company: the error's details link to it."
+          }
+        },
+        {
+          "name": "403 - not a member of the company",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Not mine to edit.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/companies/25friday",
+            "description": "Use the slug of a company the key's user is not a member of."
+          }
+        },
+        {
+          "name": "400 - website on another domain",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"websiteUrl\": \"https://another-domain.example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/companies/{{companySlug}}",
+            "description": "`details[0].code` is `domain_locked`."
+          }
+        },
+        {
+          "name": "403 - read-only API key",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Needs edit access.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/companies/{{companySlug}}",
+            "description": "Send with a key created with \"Read only\" access: `error.code` is `read_only_api_key`. Editing needs a key created with \"Read and edit\"."
           }
         }
       ]

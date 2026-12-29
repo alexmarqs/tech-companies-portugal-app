@@ -7,7 +7,7 @@ export const size = OG_SIZE;
 export const contentType = OG_CONTENT_TYPE;
 
 const title = "Integrations";
-const description = "Use the directory in your AI assistant, code or terminal";
+const description = "REST API for the directory, AI assistants coming soon";
 
 const ALL_TEXT = [
   title,

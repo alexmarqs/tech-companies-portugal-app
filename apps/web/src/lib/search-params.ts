@@ -20,7 +20,7 @@ export const LABELS_FILTER: Record<string, string> = {
 };
 
 const defaultSettings = {
-  tab: SettingsTab.ACCOUNT,
+  tab: SettingsTab.COMPANIES,
 };
 
 // can be used in the client as well
@@ -37,4 +37,17 @@ export const settingsQueryStateKeys = {
   tab: parseAsStringEnum<SettingsTab>(Object.values(SettingsTab)).withDefault(
     defaultSettings.tab,
   ),
+};
+
+/** Tabs of one company's editor (`/settings/companies/[slug]?tab=`). */
+export enum CompanyEditorTab {
+  LISTING = "listing",
+  TEAM = "team",
+  FEATURED = "featured",
+}
+
+export const companyEditorQueryStateKeys = {
+  tab: parseAsStringEnum<CompanyEditorTab>(
+    Object.values(CompanyEditorTab),
+  ).withDefault(CompanyEditorTab.LISTING),
 };

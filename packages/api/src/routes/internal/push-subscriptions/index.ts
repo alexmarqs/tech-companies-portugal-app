@@ -1,5 +1,5 @@
 import { OpenAPIHono, createRoute } from "@hono/zod-openapi";
-import { pushSubscriptionsUseCases } from "../../../composition-root";
+import { getPushSubscriptionsUseCases } from "../../../composition-root";
 import type { SessionEnv } from "../../../middleware/session";
 import { zodValidationHook } from "../../../middleware/zod-validation-hook";
 import {
@@ -69,6 +69,7 @@ export const pushSubscriptionsApp = new OpenAPIHono<SessionEnv>({
 })
   .openapi(pushStatusRoute, async (c) => {
     const { endpoint } = c.req.valid("json");
+    const pushSubscriptionsUseCases = await getPushSubscriptionsUseCases();
     const status = await pushSubscriptionsUseCases.getPushStatusUseCase(
       c.get("userId"),
       endpoint,
@@ -77,6 +78,7 @@ export const pushSubscriptionsApp = new OpenAPIHono<SessionEnv>({
   })
   .openapi(savePushSubscriptionRoute, async (c) => {
     const { endpoint, keys } = c.req.valid("json");
+    const pushSubscriptionsUseCases = await getPushSubscriptionsUseCases();
     await pushSubscriptionsUseCases.subscribePushUseCase(c.get("userId"), {
       endpoint,
       p256dh: keys.p256dh,
@@ -86,6 +88,7 @@ export const pushSubscriptionsApp = new OpenAPIHono<SessionEnv>({
     return c.body(null, 204);
   })
   .openapi(deletePushSubscriptionRoute, async (c) => {
+    const pushSubscriptionsUseCases = await getPushSubscriptionsUseCases();
     await pushSubscriptionsUseCases.unsubscribePushUseCase(
       c.get("userId"),
       c.req.valid("json").endpoint,
@@ -93,6 +96,7 @@ export const pushSubscriptionsApp = new OpenAPIHono<SessionEnv>({
     return c.body(null, 204);
   })
   .openapi(deleteAllPushSubscriptionsRoute, async (c) => {
+    const pushSubscriptionsUseCases = await getPushSubscriptionsUseCases();
     await pushSubscriptionsUseCases.unsubscribeAllPushUseCase(c.get("userId"));
     return c.body(null, 204);
   });

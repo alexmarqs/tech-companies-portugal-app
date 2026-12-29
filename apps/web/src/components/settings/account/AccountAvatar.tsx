@@ -12,7 +12,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { CameraIcon, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { AvatarEditModal } from "./AvatarEditModal";
+import { ImageCropModal } from "../ImageCropModal";
 
 const MAX_AVATAR_SIZE = 1024 * 1024 * 2; // 2MB
 const ALLOWED_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
@@ -34,17 +34,10 @@ export const AccountAvatar = () => {
       },
     });
 
-  useEffect(() => {
-    // on unmount, revoke the blob urls
-    return () => {
-      if (previewUrl) {
-        revokeBlobUrl(previewUrl);
-      }
-      if (selectedImageUrl) {
-        revokeBlobUrl(selectedImageUrl);
-      }
-    };
-  }, [previewUrl, selectedImageUrl]);
+  // Revoke each blob url once replaced or on unmount. Two effects, so a new
+  // preview doesn't revoke the image the open modal still crops from.
+  useEffect(() => () => revokeBlobUrl(previewUrl), [previewUrl]);
+  useEffect(() => () => revokeBlobUrl(selectedImageUrl), [selectedImageUrl]);
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -89,6 +82,8 @@ export const AccountAvatar = () => {
       { file },
       {
         onError: () => {
+          // Back to the saved avatar; the modal stays open to try again.
+          setPreviewUrl(null);
           toast.error("Failed to upload avatar. Please try again.");
         },
       },
@@ -164,10 +159,18 @@ export const AccountAvatar = () => {
       </Container>
 
       {selectedImageUrl && (
-        <AvatarEditModal
+        <ImageCropModal
+          key={selectedImageUrl}
           open={isModalOpen}
           imageUrl={selectedImageUrl}
+          title="Edit avatar"
+          description="Drag and zoom to choose the part to show."
+          cropShape="round"
           onClose={handleCloseModal}
+          onImageError={() => {
+            handleCloseModal();
+            toast.error("This image can't be opened. Try another one.");
+          }}
           onSave={handleSaveCroppedImage}
           isSaving={isMutatingUserProfile}
         />

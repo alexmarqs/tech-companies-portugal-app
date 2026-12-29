@@ -12,6 +12,16 @@ export type UserProfile = InferResponseType<typeof meApiClient.$get, 200>;
 export type UpdateUserProfileBody = InferRequestType<
   typeof meApiClient.$patch
 >["json"];
+export type UserCompanies = InferResponseType<
+  typeof meApiClient.companies.$get,
+  200
+>;
+export type UserCompanyMembership = UserCompanies["memberships"][number];
+export type UserCompanyClaim = UserCompanies["claims"][number];
+export type UserSubmission = InferResponseType<
+  typeof meApiClient.submissions.$get,
+  200
+>[number];
 
 export const getUserProfile = async (): Promise<UserProfile> => {
   const response = await meApiClient.$get();
@@ -63,4 +73,23 @@ export const uploadUserAvatar = async ({
     console.error("Error uploading avatar", error);
     throw error;
   }
+};
+
+/** The companies the user belongs to, and their claims waiting for review. */
+export const getUserCompanies = async (): Promise<UserCompanies> => {
+  const response = await meApiClient.companies.$get();
+  if (response.status !== 200) {
+    return throwApiError(response, "Failed to get your companies");
+  }
+
+  return response.json();
+};
+
+export const getUserSubmissions = async (): Promise<UserSubmission[]> => {
+  const response = await meApiClient.submissions.$get();
+  if (response.status !== 200) {
+    return throwApiError(response, "Failed to get your submissions");
+  }
+
+  return response.json();
 };

@@ -73,11 +73,29 @@ export default async function Footer() {
               >
                 About
               </Link>
+              <Link
+                href="/submit"
+                className="text-sm text-foreground/80 transition-colors hover:text-primary"
+              >
+                Submit a company
+              </Link>
+              <Link
+                href="/blog"
+                className="text-sm text-foreground/80 transition-colors hover:text-primary"
+              >
+                Blog
+              </Link>
+              <Link
+                href="/get-featured"
+                className="text-sm text-foreground/80 transition-colors hover:text-primary"
+              >
+                Get featured
+              </Link>
               <a
                 href={`mailto:${PUBLIC_CONTACT_EMAIL}`}
                 className="text-sm text-foreground/80 transition-colors hover:text-primary"
               >
-                List your company
+                Contact
               </a>
             </nav>
           </div>

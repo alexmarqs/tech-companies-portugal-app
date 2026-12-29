@@ -21,6 +21,11 @@ interface WeeklyNewCompaniesEmailProps {
     slug: string;
     name: string;
   }[];
+  /** Featured companies (hand-picked or paid), shown above the new ones. */
+  featuredCompanies?: {
+    slug: string;
+    name: string;
+  }[];
 }
 
 const MAX_NEW_COMPANIES_TO_SHOW = 12;
@@ -32,9 +37,19 @@ const PREVIEW_COMPANIES = [
   { slug: "feedzai", name: "Feedzai" },
 ];
 
+/** Only for the React Email preview; a real digest never falls back to it. */
+const PREVIEW_FEATURED_COMPANIES = [
+  { slug: "epilot", name: "epilot" },
+  { slug: "talkdesk", name: "Talkdesk" },
+  { slug: "outsystems", name: "OutSystems" },
+];
+
 export default function WeeklyNewCompaniesEmail({
   newCompanies = PREVIEW_COMPANIES,
+  featuredCompanies = [],
 }: WeeklyNewCompaniesEmailProps) {
+  // Every featured company: being listed here is part of what they get.
+  const visibleFeatured = featuredCompanies;
   const companyCount = newCompanies.length;
   const visibleCompanies = newCompanies.slice(0, MAX_NEW_COMPANIES_TO_SHOW);
   const remainingCount = Math.max(companyCount - MAX_NEW_COMPANIES_TO_SHOW, 0);
@@ -90,7 +105,7 @@ export default function WeeklyNewCompaniesEmail({
                   textTransform: "uppercase",
                 }}
               >
-                Weekly field note · Portugal
+                Field note · Portugal
               </Text>
               <Heading
                 style={{
@@ -104,7 +119,7 @@ export default function WeeklyNewCompaniesEmail({
                   textAlign: "center",
                 }}
               >
-                {companyCount} new {companyLabel} this week
+                {companyCount} new {companyLabel}
               </Heading>
               <Text
                 style={{
@@ -119,6 +134,38 @@ export default function WeeklyNewCompaniesEmail({
                 Fresh additions to the directory, ready for you to explore.
               </Text>
             </Section>
+
+            {visibleFeatured.length > 0 && (
+              <Section style={{ padding: "0 28px 18px" }}>
+                <Text
+                  style={{
+                    color: "#3f8051",
+                    fontSize: "10px",
+                    fontWeight: 700,
+                    letterSpacing: "1.5px",
+                    margin: "0 0 6px",
+                    textTransform: "uppercase",
+                  }}
+                >
+                  Featured
+                </Text>
+                {visibleFeatured.map((company, index) => (
+                  <Link
+                    key={company.slug}
+                    href={`${APP_URL}/company/${company.slug}`}
+                    style={{
+                      color: "#2d2825",
+                      fontSize: "14px",
+                      fontWeight: 600,
+                      textDecoration: "none",
+                    }}
+                  >
+                    {company.name}
+                    {index < visibleFeatured.length - 1 ? " · " : ""}
+                  </Link>
+                ))}
+              </Section>
+            )}
 
             <Section
               style={{
@@ -227,7 +274,7 @@ export default function WeeklyNewCompaniesEmail({
 
           <Footer>
             <span style={{ fontSize: "10px" }}>
-              Manage your weekly digest in your{" "}
+              Manage your digest in your{" "}
               <Link
                 href={`${APP_URL}/settings?tab=${SettingsTab.NOTIFICATIONS}`}
                 style={{ color: "#3f8051", textDecoration: "underline" }}
@@ -245,4 +292,5 @@ export default function WeeklyNewCompaniesEmail({
 
 WeeklyNewCompaniesEmail.PreviewProps = {
   newCompanies: PREVIEW_COMPANIES,
+  featuredCompanies: PREVIEW_FEATURED_COMPANIES,
 } as WeeklyNewCompaniesEmailProps;
