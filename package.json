@@ -16,7 +16,8 @@
     "typecheck": "turbo typecheck",
     "test:e2e:web": "turbo test:e2e --filter=@tech-companies-portugal/web",
     "test": "turbo test",
-    "react:doctor": "pnpm dlx react-doctor@latest ."
+    "react:doctor": "pnpm dlx react-doctor@latest .",
+    "skills:update": "pnpm dlx skills@latest update -p"
   },
   "engines": {
     "node": ">=22"
