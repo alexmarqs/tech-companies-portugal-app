@@ -17,7 +17,7 @@
   },
   "dependencies": {
     "@tech-companies-portugal/db": "workspace:*",
-    "@upstash/redis": "^1.36.2",
+    "@upstash/redis": "^1.41.1",
     "sharp": "0.33.2",
     "slugify": "1.6.6"
   },
