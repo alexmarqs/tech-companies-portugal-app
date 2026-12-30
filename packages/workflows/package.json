@@ -29,7 +29,7 @@
     "@tech-companies-portugal/typescript": "workspace:*",
     "@types/node": "^22",
     "@types/web-push": "^3.6.4",
-    "next": "16.3.4",
+    "next": "16.4.6",
     "typescript": "^5",
     "vitest": "^5.0.0",
     "workflow": "^4.8.8"

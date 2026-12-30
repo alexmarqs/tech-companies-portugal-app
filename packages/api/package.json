@@ -26,9 +26,9 @@
     "@tech-companies-portugal/security": "workspace:*",
     "@upstash/ratelimit": "^2.2.4",
     "@upstash/redis": "^1.41.1",
-    "hono": "^4.13.13",
+    "hono": "^4.13.28",
     "stripe": "23.4.0",
-    "zod": "^4.3.6"
+    "zod": "^4.6.7"
   },
   "peerDependencies": {
     "next": ">=16"
@@ -36,7 +36,7 @@
   "devDependencies": {
     "@tech-companies-portugal/typescript": "workspace:*",
     "@types/node": "^22",
-    "next": "16.3.4",
+    "next": "16.4.6",
     "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^5.0.0"

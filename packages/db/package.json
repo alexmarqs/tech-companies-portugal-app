@@ -44,6 +44,7 @@
   "devDependencies": {
     "@tech-companies-portugal/typescript": "workspace:*",
     "@types/node": "^22",
+    "next": "16.4.6",
     "server-only": "^0.0.1",
     "supabase": "^2.78.1",
     "typescript": "^5"
