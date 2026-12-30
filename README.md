@@ -9,8 +9,8 @@ The main goal is to provide a better way to explore tech companies in Portugal.
 - List of tech companies in Portugal grown from the open-source [tech-companies-in-portugal](https://github.com/marmelo/tech-companies-in-portugal) list and kept up by submissions
 - Fast search capabilities
 - Notifications
-- SEO friendly
-- Responsive design
+- SEO friendly, with an [`llms.txt`](https://llmstxt.org/) for AI tools
+- Responsive design, installable as an app (PWA)
 
 ## Tech stack 🧑‍💻
 
@@ -33,21 +33,17 @@ The main goal is to provide a better way to explore tech companies in Portugal.
 - [Upstash](https://upstash.com/) - Redis for caching, low latency storage
 - [Supabase](https://supabase.com/) - Auth, DB, Storage, Database migrations
 - [React Email](https://react.email/) - Email components
-- [Stripe Managed Payments](https://docs.stripe.com/payments/managed-payments) - Checkout for Featured placements
 - [Web Push](https://developer.mozilla.org/en-US/docs/Web/API/Push_API) - Browser notifications, with a service worker and VAPID keys
 - [Logo.dev](https://www.logo.dev/) and [sharp](https://sharp.pixelplumbing.com/) - Company logos, and the brand colour picked from each one
-- [PWA](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps) - Basic support for PWA
-- [LLMs.txt](https://llmstxt.org/) - Support for the proposed standard that acts as a guide for large language models (LLMs)
 - [Vercel Workflow](https://workflow-sdk.dev/) - Durable, resumable background jobs
 - [Biome](https://biomejs.dev/) / [React Doctor](https://www.react-doctor.com/) - Formatting and linting
-- [Postman](https://www.postman.com/) - API client for testing the API locally
 
 ## Project structure 🗂️
 
 Turbo monorepo:
 
 - `apps/web` - the Next.js site
-- `packages/api` - Hono API mounted at `/api`: the public `/api/v1` (API keys, OpenAPI spec, reference at `/api-reference`) and the internal `/api/internal` used by the web app (session auth, typed client)
+- `packages/api` - Hono API mounted at `/api`: the public `/api/v1` (API keys, OpenAPI spec, reference at `/api-reference`) and the internal `/api/internal` used by the web app (session auth, typed client). A Postman collection for v1 is in `postman/`
 - `packages/core` - company domain logic: logos, brand colours, submission planning, cached companies accessor
 - `packages/db` - Supabase clients, generated database types, migrations and typed queries
 - `packages/workflows` - durable background jobs (`process-reviews` twice a day, `daily-maintenance` every day, `weekly-digest` on Mondays)
