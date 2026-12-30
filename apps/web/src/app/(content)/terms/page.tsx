@@ -56,13 +56,14 @@ export default function TermsPage() {
             ["acceptance", "1. Acceptance of Terms"],
             ["description", "2. Description of Service"],
             ["featured", "3. Featured Listings and Payments"],
-            ["use", "4. Acceptable Use"],
-            ["ip", "5. Intellectual Property"],
-            ["privacy", "6. Privacy"],
-            ["disclaimers", "7. Disclaimers"],
-            ["liability", "8. Limitation of Liability"],
-            ["governing-law", "9. Governing Law"],
-            ["contact", "10. Contact"],
+            ["companies", "4. Managing Companies"],
+            ["use", "5. Acceptable Use"],
+            ["ip", "6. Intellectual Property"],
+            ["privacy", "7. Privacy"],
+            ["disclaimers", "8. Disclaimers"],
+            ["liability", "9. Limitation of Liability"],
+            ["governing-law", "10. Governing Law"],
+            ["contact", "11. Contact"],
           ].map(([id, label]) => (
             <li key={id}>
               <a
@@ -115,9 +116,10 @@ export default function TermsPage() {
             </p>
             <p>
               You may optionally create a free account using GitHub or Google
-              OAuth to subscribe to email notifications about newly listed
-              companies. Account preferences, including notification settings
-              and account deletion, are available on your Settings page.
+              OAuth to hear about newly listed companies, submit and manage
+              companies, and create API keys. Account preferences, including
+              notification settings and account deletion, are available on your
+              Settings page.
             </p>
           </div>
         </section>
@@ -168,9 +170,27 @@ export default function TermsPage() {
           </div>
         </section>
 
+        <section id="companies" className="scroll-mt-20">
+          <h2 className="text-base font-bold text-foreground mb-4">
+            4. Managing Companies
+          </h2>
+          <div className="flex flex-col gap-3">
+            <p>
+              Anyone can submit a company, and we review each submission. Claim
+              a company only if you are allowed to act on its behalf. You are
+              responsible for what you and your team publish, and you must have
+              the right to use the images you upload.
+            </p>
+            <p>
+              We may edit or remove a listing, or withdraw access to it, if the
+              information is wrong or these terms are broken.
+            </p>
+          </div>
+        </section>
+
         <section id="use" className="scroll-mt-20">
           <h2 className="text-base font-bold text-foreground mb-4">
-            4. Acceptable Use
+            5. Acceptable Use
           </h2>
           <div className="flex flex-col gap-3">
             <p>You agree not to:</p>
@@ -191,6 +211,7 @@ export default function TermsPage() {
                 Attempt to gain unauthorised access to any part of the Service
                 or its related systems
               </li>
+              <li>Share your API keys or bypass the API limits</li>
               <li>
                 Use the Service for any unlawful purpose or in violation of
                 applicable regulations
@@ -201,7 +222,7 @@ export default function TermsPage() {
 
         <section id="ip" className="scroll-mt-20">
           <h2 className="text-base font-bold text-foreground mb-4">
-            5. Intellectual Property
+            6. Intellectual Property
           </h2>
           <div className="flex flex-col gap-3">
             <p>
@@ -220,7 +241,7 @@ export default function TermsPage() {
 
         <section id="privacy" className="scroll-mt-20">
           <h2 className="text-base font-bold text-foreground mb-4">
-            6. Privacy
+            7. Privacy
           </h2>
           <p>
             Your use of the Service is also governed by our{" "}
@@ -237,7 +258,7 @@ export default function TermsPage() {
 
         <section id="disclaimers" className="scroll-mt-20">
           <h2 className="text-base font-bold text-foreground mb-4">
-            7. Disclaimers
+            8. Disclaimers
           </h2>
           <div className="flex flex-col gap-3">
             <p>
@@ -256,7 +277,7 @@ export default function TermsPage() {
 
         <section id="liability" className="scroll-mt-20">
           <h2 className="text-base font-bold text-foreground mb-4">
-            8. Limitation of Liability
+            9. Limitation of Liability
           </h2>
           <p>
             To the fullest extent permitted by applicable law, Tech Companies
@@ -269,7 +290,7 @@ export default function TermsPage() {
 
         <section id="governing-law" className="scroll-mt-20">
           <h2 className="text-base font-bold text-foreground mb-4">
-            9. Governing Law
+            10. Governing Law
           </h2>
           <p>
             These Terms of Service shall be governed by and construed in
@@ -280,20 +301,20 @@ export default function TermsPage() {
 
         <section id="contact" className="scroll-mt-20">
           <h2 className="text-base font-bold text-foreground mb-4">
-            10. Contact
+            11. Contact
           </h2>
           <p>
             If you have questions about these Terms, or if you believe your
             company has been incorrectly listed, please reach out via{" "}
             <a
-              href="https://github.com/alexmarqs/tech-companies-portugal"
+              href="https://github.com/alexmarqs/tech-companies-portugal-app"
               target="_blank"
               rel="noreferrer"
               className="text-primary underline underline-offset-4 hover:opacity-70 transition-opacity"
             >
               GitHub
-            </a>{" "}
-            on{" "}
+            </a>
+            , on{" "}
             <a
               href="https://x.com/alexlmarques"
               target="_blank"
@@ -320,7 +341,7 @@ export default function TermsPage() {
           These terms were last reviewed in {LAST_UPDATED}. Previous versions
           are available in the{" "}
           <a
-            href="https://github.com/alexmarqs/tech-companies-portugal"
+            href="https://github.com/alexmarqs/tech-companies-portugal-app"
             target="_blank"
             rel="noreferrer"
             className="underline underline-offset-4 hover:text-foreground transition-colors"

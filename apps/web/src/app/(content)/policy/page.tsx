@@ -119,12 +119,15 @@ export default function PolicyPage() {
                 requests, limit excessive traffic, and prevent abuse.
               </li>
               <li>
-                <strong className="text-foreground">
-                  Voluntary submissions
-                </strong>{" "}
-                — if you submit a company listing or contact us, we may retain
-                the information you provide for the purpose of processing your
-                request
+                <strong className="text-foreground">Companies</strong> — the
+                companies you submit or claim, any contact email you give, and
+                the teams you belong to. Teammates can see each other’s name,
+                email, and picture. If someone invites you to a team, we store
+                your email address to send the invitation.
+              </li>
+              <li>
+                <strong className="text-foreground">API keys</strong> — each
+                key’s name, access level, and when it was last used
               </li>
               <li>
                 <strong className="text-foreground">Push subscriptions</strong>{" "}
@@ -145,6 +148,10 @@ export default function PolicyPage() {
               When you create an account via OAuth sign-in (GitHub or Google),
               we receive and store your email address, display name, and profile
               picture from your identity provider.
+            </p>
+            <p>
+              New accounts receive a weekly email when new companies are added.
+              You can turn it off at any time in Settings.
             </p>
           </div>
         </section>
@@ -239,7 +246,8 @@ export default function PolicyPage() {
               <li>
                 <strong className="text-foreground">Plunk</strong> — used to
                 send transactional and notification emails, including welcome
-                emails, company invitations, and the digest for opted-in users
+                emails, company invitations, and the weekly email about new
+                companies
               </li>
               <li>
                 <strong className="text-foreground">Upstash Redis</strong> —
@@ -248,8 +256,13 @@ export default function PolicyPage() {
                 API key identifier.
               </li>
               <li>
-                <strong className="text-foreground">Logos.dev</strong> — used to
+                <strong className="text-foreground">Logo.dev</strong> — used to
                 fetch company logos using the domain names of listed companies
+              </li>
+              <li>
+                <strong className="text-foreground">Other websites</strong> —
+                the OpenStatus badge and some company images load from other
+                servers, which can see your IP address
               </li>
               <li>
                 <strong className="text-foreground">
@@ -315,17 +328,23 @@ export default function PolicyPage() {
           <h2 className="text-base font-bold text-foreground mb-4">
             7. Data Retention
           </h2>
-          <p>
-            Analytics data is retained for as long as necessary to understand
-            usage trends. Account data (email address, display name, and avatar)
-            is retained for as long as your account is active. You may delete
-            your account at any time via the Settings page, which permanently
-            removes your profile data and avatar from our systems. Deleting your
-            account disconnects your account ID from past purchases. We retain
-            the order records described above to track placements and refunds.
-            Deleting your directory account does not delete records held
-            separately by Stripe or Link.
-          </p>
+          <div className="flex flex-col gap-3">
+            <p>
+              Analytics data is retained for as long as necessary to understand
+              usage trends. Account data (email address, display name, and
+              avatar) is retained for as long as your account is active. You may
+              delete your account at any time via the Settings page, which
+              permanently removes your profile data and avatar from our systems.
+              We keep company pages and submissions; contact us if you want a
+              contact email removed from a submission.
+            </p>
+            <p>
+              Deleting your account disconnects your account ID from past
+              purchases. We retain the order records described above to track
+              placements and refunds. Deleting your directory account does not
+              delete records held separately by Stripe or Link.
+            </p>
+          </div>
         </section>
 
         <section id="governing-law" className="scroll-mt-20">
@@ -347,14 +366,14 @@ export default function PolicyPage() {
             If you have questions about this Privacy Policy or wish to exercise
             your data rights, please reach out via{" "}
             <a
-              href="https://github.com/alexmarqs/tech-companies-portugal"
+              href="https://github.com/alexmarqs/tech-companies-portugal-app"
               target="_blank"
               rel="noreferrer"
               className="text-primary underline underline-offset-4 hover:opacity-70 transition-opacity"
             >
               GitHub
-            </a>{" "}
-            on{" "}
+            </a>
+            , on{" "}
             <a
               href="https://x.com/alexlmarques"
               target="_blank"
@@ -388,7 +407,7 @@ export default function PolicyPage() {
           This policy was last reviewed in {LAST_UPDATED}. Previous versions are
           available in the{" "}
           <a
-            href="https://github.com/alexmarqs/tech-companies-portugal"
+            href="https://github.com/alexmarqs/tech-companies-portugal-app"
             target="_blank"
             rel="noreferrer"
             className="underline underline-offset-4 hover:text-foreground transition-colors"
