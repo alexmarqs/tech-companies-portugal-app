@@ -32,15 +32,15 @@ export const FeatureCompanyButton = ({
   /** End of a paid placement, as far as the cached page knows. */
   featuredUntil: string | null;
 }) => {
-  const [isWanted, setIsWanted] = useState(false);
+  const [shouldLoadOffer, setShouldLoadOffer] = useState(false);
   const {
     data: status,
     dataUpdatedAt,
     isError,
     isFetching,
     refetch,
-  } = useGetFeaturedStatus(slug, { enabled: isWanted });
-  const load = () => setIsWanted(true);
+  } = useGetFeaturedStatus(slug, { enabled: shouldLoadOffer });
+  const load = () => setShouldLoadOffer(true);
   const open = () => {
     load();
     // An extension just paid, or a spot just sold, shows up here.
