@@ -23,16 +23,21 @@ export const useGetFeaturedOffers = () =>
   });
 
 /**
+ * `enabled`: company pages only ask once someone reaches for the offer.
  * `waitForPayment`: just back from the checkout, the provider's webhook may
  * not have landed yet, so poll until the placement shows (up to a minute).
  */
 export const useGetFeaturedStatus = (
   slug: string,
-  { waitForPayment = false }: { waitForPayment?: boolean } = {},
+  {
+    enabled = true,
+    waitForPayment = false,
+  }: { enabled?: boolean; waitForPayment?: boolean } = {},
 ) =>
   useQuery<FeaturedStatus, ApiError>({
     queryKey: [FeaturedServerKeys.GET_FEATURED_STATUS, slug],
     queryFn: () => getFeaturedStatus(slug),
+    enabled,
     refetchInterval: (query) =>
       waitForPayment &&
       !query.state.data?.paidUntil &&

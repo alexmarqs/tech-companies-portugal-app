@@ -5,33 +5,80 @@ import {
   useCompanyRelation,
 } from "@/components/companies/CompanyMemberActions";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useGetFeaturedStatus } from "@/hooks/featured";
 import { ArrowRight, BadgeCheck, Rocket } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { FeatureCompanyDialog } from "./FeatureCompanyDialog";
 
+/** How old the offer can be before opening the dialog asks again. */
+const REOPEN_REFRESH_MS = 5000;
+
 /**
  * The one paid action on a company page: a primary button in the card's
- * header that opens the offer (price, perks, checkout). Hidden for hand-picked
- * companies and when nothing is for sale. Back from the checkout
- * (`?featured=success`), it waits for the payment to land, then refreshes the
- * page so the Featured badge shows.
+ * header that opens the offer (price, perks, checkout). It comes with the
+ * cached page, so it never pops in; the price and free spots are asked for once
+ * someone points at it or opens it. The page leaves it out for hand-picked
+ * companies: there is nothing to sell.
  */
 export const FeatureCompanyButton = ({
   slug,
   name,
-  isHandPicked,
+  featuredUntil,
 }: {
   slug: string;
   name: string;
-  /** Featured for free, as far as the cached page knows: nothing to sell. */
-  isHandPicked: boolean;
+  /** End of a paid placement, as far as the cached page knows. */
+  featuredUntil: string | null;
 }) => {
-  const router = useRouter();
-  const pathname = usePathname();
+  const [isWanted, setIsWanted] = useState(false);
+  const {
+    data: status,
+    dataUpdatedAt,
+    isError,
+    isFetching,
+    refetch,
+  } = useGetFeaturedStatus(slug, { enabled: isWanted });
+  const load = () => setIsWanted(true);
+  const open = () => {
+    load();
+    // An extension just paid, or a spot just sold, shows up here.
+    if (status && Date.now() - dataUpdatedAt > REOPEN_REFRESH_MS) refetch();
+  };
+  const paidUntil = status ? status.paidUntil : featuredUntil;
+
+  return (
+    <FeatureCompanyDialog
+      slug={slug}
+      companyName={name}
+      status={status}
+      featuredUntil={featuredUntil}
+      onOpenChange={(isOpen) => isOpen && open()}
+      onRetry={isError && !isFetching ? () => refetch() : undefined}
+      trigger={
+        <Button size="sm" onPointerEnter={load} onFocus={load}>
+          <Rocket />
+          {paidUntil ? "Extend featured" : "Feature this company"}
+        </Button>
+      }
+    />
+  );
+};
+
+/**
+ * Back from the checkout (`?featured=success`), waits for the payment to land,
+ * then refreshes the page so the Featured badge shows. Renders nothing, and
+ * sits apart from the button because reading the URL would keep the button out
+ * of the cached page.
+ */
+export const FeaturedPaymentWatcher = ({
+  slug,
+  name,
+}: {
+  slug: string;
+  name: string;
+}) => {
   const searchParams = useSearchParams();
   const paymentStatus = searchParams.get("status");
   const returnedFromCheckout =
@@ -39,55 +86,30 @@ export const FeatureCompanyButton = ({
     (paymentStatus === null ||
       paymentStatus === "succeeded" ||
       paymentStatus === "processing");
-  const { data: featured, isError } = useGetFeaturedStatus(slug, {
+  const router = useRouter();
+  const pathname = usePathname();
+  const { data: status } = useGetFeaturedStatus(slug, {
+    enabled: returnedFromCheckout,
     waitForPayment: returnedFromCheckout,
   });
   const announced = useRef(false);
 
   useEffect(() => {
-    if (!returnedFromCheckout || !featured?.paidUntil || announced.current)
+    if (!returnedFromCheckout || !status?.paidUntil || announced.current)
       return;
     announced.current = true;
     toast.success(`${name} is featured`, {
       description: "Thanks! It's at the top of the directory now.",
     });
-    // Drop the flag (no repeat on reload) and pick up the new badge.
-    router.replace(pathname, { scroll: false });
+    // Drop the flag (no repeat on reload), then let other pages pick up the
+    // badge. Not `router.replace`: when this visit is the one that rebuilt the
+    // cached page, it reloads the whole page and the message is lost.
+    window.history.replaceState(null, "", pathname);
     router.refresh();
-  }, [returnedFromCheckout, featured?.paidUntil, name, router, pathname]);
+  }, [returnedFromCheckout, status?.paidUntil, name, router, pathname]);
 
-  // Until the status arrives, hold the button's place, so it doesn't pop in
-  // and push Share aside (on a phone, the whole page down). A hand-picked
-  // company gets no button, so no placeholder either. If the status can't be
-  // loaded there is nothing to sell: no button, and no placeholder left
-  // shimmering for ever.
-  if (isError) return null;
-  if (!featured) {
-    return isHandPicked ? null : <FeatureCompanyButtonSkeleton />;
-  }
-
-  if (featured.complimentary || (!featured.offer && !featured.extendedOffer))
-    return null;
-
-  return (
-    <FeatureCompanyDialog
-      slug={slug}
-      companyName={name}
-      status={featured}
-      trigger={
-        <Button size="sm">
-          <Rocket />
-          {featured.paidUntil ? "Extend featured" : "Feature this company"}
-        </Button>
-      }
-    />
-  );
+  return null;
 };
-
-/** The button's size, for the moment before it is known. */
-export const FeatureCompanyButtonSkeleton = () => (
-  <Skeleton aria-hidden="true" className="h-9 w-[11.25rem] bg-primary/15" />
-);
 
 /**
  * One quiet line at the foot of an unclaimed company's card. The page already
