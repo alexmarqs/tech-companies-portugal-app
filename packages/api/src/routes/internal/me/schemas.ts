@@ -31,8 +31,35 @@ export const NotificationSettingSchema = z.object({
   updated_at: z.string(),
 });
 
+// Push is managed through the push-subscriptions routes, not as a setting.
 export const UpsertNotificationSettingBodySchema = z.object({
   type: z.enum(Constants.public.Enums.notification_type),
-  channel: z.enum(Constants.public.Enums.notification_channel),
+  channel: z.enum(["email"]),
   enabled: z.boolean(),
+});
+
+const CompanyReferenceSchema = z.object({
+  slug: z.string(),
+  name: z.string(),
+  logoUrl: z.string().nullable(),
+});
+
+/** The companies the user belongs to, and claims waiting for review. */
+export const UserCompaniesSchema = z.object({
+  memberships: z.array(
+    z.object({
+      role: z.enum(["owner", "editor"]),
+      joinedAt: z.string(),
+      memberCount: z.number().int(),
+      company: CompanyReferenceSchema,
+    }),
+  ),
+  claims: z.array(
+    z.object({
+      id: z.uuid(),
+      status: z.enum(["pending", "approved", "rejected"]),
+      createdAt: z.string(),
+      company: CompanyReferenceSchema,
+    }),
+  ),
 });

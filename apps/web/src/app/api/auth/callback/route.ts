@@ -8,8 +8,10 @@ import { NextResponse } from "next/server";
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
-  // if "next" is in params, use it as the redirect URL
-  const next = searchParams.get("next") ?? "/";
+  // Where to land after sign-in. Only a path on this site: `next` is pasted
+  // after the origin, so "@evil.example" or "//evil.example" would send the
+  // visitor to another site.
+  const next = toSafeNextPath(searchParams.get("next"));
 
   if (code) {
     const supabase = await createClient();
@@ -54,6 +56,9 @@ export async function GET(request: Request) {
   // if there is an error or no code, redirect to the auth code error page with possible instructions
   return NextResponse.redirect(`${origin}/auth/auth-code-error`);
 }
+
+const toSafeNextPath = (next: string | null) =>
+  next && /^\/(?![/\\])/.test(next) ? next : "/";
 
 const sendWelcomeEmail = async (email: string, name = "there") => {
   const emailHtml = await render(

@@ -4,6 +4,7 @@ import { requestId } from "hono/request-id";
 import { globalErrorHandler, notFoundHandler } from "./middleware/errors";
 import { internalApp } from "./routes/internal";
 import { v1App } from "./routes/v1";
+import { webhooksApp } from "./routes/webhooks";
 import { scalarConfig } from "./scalar";
 
 const createApp = () => {
@@ -18,6 +19,9 @@ const createApp = () => {
 
   // Web-app routes: session auth, same origin, no OpenAPI document.
   app.route("/api/internal", internalApp);
+
+  // Payment provider callbacks: signed by the provider, nothing else.
+  app.route("/api/webhooks", webhooksApp);
 
   // API reference at /api-reference: serve the Scalar UI for the OpenAPI spec.
   app.get("/api-reference", Scalar(scalarConfig));

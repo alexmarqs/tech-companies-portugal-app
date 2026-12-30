@@ -1,5 +1,6 @@
 {
-  "extends": "@tech-companies-portugal/typescript/base.json",
+  "extends": "@tech-companies-portugal/typescript/react-lib.json",
+  "compilerOptions": { "module": "ESNext", "moduleResolution": "Bundler" },
   "include": ["src", "scripts"],
   "exclude": ["node_modules"]
 }

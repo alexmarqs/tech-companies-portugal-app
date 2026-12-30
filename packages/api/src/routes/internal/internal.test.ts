@@ -4,8 +4,17 @@ import { app } from "../../app";
 const USER_ID = "22222222-2222-4222-8222-222222222222";
 const KEY_ID = "11111111-1111-4111-8111-111111111111";
 
-const session = vi.hoisted(() => ({ userId: null as string | null }));
+const session = vi.hoisted(() => ({
+  userId: null as string | null,
+  authUser: null as {
+    id: string;
+    email: string;
+    email_confirmed_at?: string;
+  } | null,
+}));
 const db = vi.hoisted(() => ({
+  getCompanyInvitationById: vi.fn(),
+  acceptCompanyInvitation: vi.fn(),
   getApiKeysForUser: vi.fn(),
   revokeApiKey: vi.fn(),
   deleteInactiveApiKey: vi.fn(),
@@ -19,13 +28,21 @@ const db = vi.hoisted(() => ({
   listAvatars: vi.fn(),
   removeAvatars: vi.fn(),
   revokeApiKeysForUser: vi.fn(),
+  upsertPushSubscription: vi.fn(),
+  deletePushSubscription: vi.fn(),
+  deletePushSubscriptionsForUser: vi.fn(),
+  countPushSubscriptionsForUser: vi.fn(),
+  hasPushSubscription: vi.fn(),
 }));
 const admin = vi.hoisted(() => ({}) as Record<string, unknown>);
+
+vi.mock("next/cache", () => ({ revalidateTag: vi.fn() }));
 
 vi.mock("@tech-companies-portugal/db/server", () => ({
   createAdminClient: async () => admin,
   createClient: async () => ({
     auth: {
+      getUser: async () => ({ data: { user: session.authUser }, error: null }),
       getClaims: async () => ({
         data: session.userId ? { claims: { sub: session.userId } } : null,
         error: null,
@@ -44,6 +61,8 @@ vi.mock("@tech-companies-portugal/db/queries", async (importOriginal) => {
     AVATARS_BUCKET,
     deleteAuthUser,
     removeUserAvatars,
+    getCompanyInvitationById: db.getCompanyInvitationById,
+    acceptCompanyInvitation: db.acceptCompanyInvitation,
     getActiveApiKeyByHash: async () => null,
     getApiKeysForUser: db.getApiKeysForUser,
     revokeApiKey: db.revokeApiKey,
@@ -55,6 +74,11 @@ vi.mock("@tech-companies-portugal/db/queries", async (importOriginal) => {
     updateUserProfileById: db.updateUserProfileById,
     getNotificationSettingsByUserId: db.getNotificationSettingsByUserId,
     upsertNotificationSetting: db.upsertNotificationSetting,
+    upsertPushSubscription: db.upsertPushSubscription,
+    deletePushSubscription: db.deletePushSubscription,
+    deletePushSubscriptionsForUser: db.deletePushSubscriptionsForUser,
+    countPushSubscriptionsForUser: db.countPushSubscriptionsForUser,
+    hasPushSubscription: db.hasPushSubscription,
   };
 });
 
@@ -84,6 +108,7 @@ const jsonInit = (method: string, body: unknown): RequestInit => ({
 describe("internal API", () => {
   beforeEach(() => {
     session.userId = USER_ID;
+    session.authUser = null;
     vi.clearAllMocks();
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", SUPABASE_URL);
   });
@@ -94,6 +119,82 @@ describe("internal API", () => {
 
     expect(response.status).toBe(401);
     expect(db.getApiKeysForUser).not.toHaveBeenCalled();
+  });
+
+  it("requires sign-in for both invitation endpoints", async () => {
+    session.userId = null;
+    const path = `/invitations/${KEY_ID}`;
+
+    expect((await internalRequest(path)).status).toBe(401);
+    expect(
+      (await internalRequest(`${path}/accept`, jsonInit("POST", {}))).status,
+    ).toBe(401);
+    expect(db.getCompanyInvitationById).not.toHaveBeenCalled();
+    expect(db.acceptCompanyInvitation).not.toHaveBeenCalled();
+  });
+
+  it("rejects an unconfirmed email for both invitation endpoints", async () => {
+    session.authUser = { id: USER_ID, email: "invitee@example.com" };
+    const path = `/invitations/${KEY_ID}`;
+
+    expect((await internalRequest(path)).status).toBe(404);
+    expect(
+      (await internalRequest(`${path}/accept`, jsonInit("POST", {}))).status,
+    ).toBe(404);
+    expect(db.getCompanyInvitationById).not.toHaveBeenCalled();
+    expect(db.acceptCompanyInvitation).not.toHaveBeenCalled();
+  });
+
+  it("only returns invitation details to the matching verified recipient", async () => {
+    session.authUser = {
+      id: USER_ID,
+      email: "other@example.com",
+      email_confirmed_at: "2026-01-01T00:00:00Z",
+    };
+    db.getCompanyInvitationById.mockResolvedValue({
+      email: "invitee@example.com",
+      expires_at: new Date(Date.now() + 60_000).toISOString(),
+      company: {
+        slug: "acme",
+        name: "Acme",
+        logo_url: null,
+        archived_at: null,
+      },
+    });
+    const path = `/invitations/${KEY_ID}`;
+
+    const denied = await internalRequest(path);
+    expect(denied.status).toBe(404);
+    expect(await denied.text()).not.toContain("invitee@example.com");
+
+    session.authUser.email = "Invitee@Example.com";
+    const allowed = await internalRequest(path);
+    expect(allowed.status).toBe(200);
+    expect(allowed.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(await allowed.json()).toMatchObject({
+      email: "invitee@example.com",
+      company: { slug: "acme" },
+    });
+  });
+
+  it("takes the verified recipient for acceptance from Supabase Auth", async () => {
+    session.authUser = {
+      id: USER_ID,
+      email: "Invitee@Example.com",
+      email_confirmed_at: "2026-01-01T00:00:00Z",
+    };
+    db.acceptCompanyInvitation.mockResolvedValueOnce("acme");
+    const response = await internalRequest(
+      `/invitations/${KEY_ID}/accept`,
+      jsonInit("POST", { verifiedEmail: "different@example.com" }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(db.acceptCompanyInvitation).toHaveBeenCalledWith(admin, {
+      id: KEY_ID,
+      userId: USER_ID,
+      verifiedEmail: "invitee@example.com",
+    });
   });
 
   it("is hidden from the OpenAPI document and has no CORS", async () => {
@@ -152,7 +253,7 @@ describe("internal API", () => {
     expect(input).toMatchObject({
       user_id: USER_ID,
       name: "CI",
-      permission: "read",
+      permission: "read_write",
       rate_limit_per_minute: 60,
       key_prefix: created.key_prefix,
     });
@@ -414,5 +515,143 @@ describe("internal API", () => {
         }),
       }),
     );
+  });
+
+  describe("push subscriptions", () => {
+    const ENDPOINT = "https://fcm.googleapis.com/fcm/send/abc";
+    const keys = { p256dh: "BNc_key-1", auth: "sec_ret-1" };
+
+    it("requires a session for push routes", async () => {
+      session.userId = null;
+      const requests: [string, string, unknown?][] = [
+        ["POST", "/push-subscriptions/status", {}],
+        ["PUT", "/push-subscriptions", { endpoint: ENDPOINT, keys }],
+        ["DELETE", "/push-subscriptions", { endpoint: ENDPOINT }],
+        ["DELETE", "/push-subscriptions/all"],
+      ];
+
+      for (const [method, path, body] of requests) {
+        const response = await internalRequest(
+          path,
+          body === undefined
+            ? { method, headers: { Origin: ORIGIN } }
+            : jsonInit(method, body),
+        );
+        expect(response.status).toBe(401);
+      }
+    });
+
+    it("saves this browser for the session user", async () => {
+      const response = await internalRequest("/push-subscriptions", {
+        ...jsonInit("PUT", {
+          user_id: "33333333-3333-4333-8333-333333333333",
+          endpoint: ENDPOINT,
+          keys,
+        }),
+        headers: {
+          "Content-Type": "application/json",
+          Origin: ORIGIN,
+          "User-Agent": "TestBrowser/1.0",
+        },
+      });
+
+      expect(response.status).toBe(204);
+      expect(db.upsertPushSubscription).toHaveBeenCalledWith(admin, {
+        user_id: USER_ID,
+        endpoint: ENDPOINT,
+        p256dh: keys.p256dh,
+        auth: keys.auth,
+        user_agent: "TestBrowser/1.0",
+      });
+    });
+
+    it("rejects a non-https endpoint or bad keys", async () => {
+      const insecure = await internalRequest(
+        "/push-subscriptions",
+        jsonInit("PUT", { endpoint: "http://push.example.com/x", keys }),
+      );
+      const badKey = await internalRequest(
+        "/push-subscriptions",
+        jsonInit("PUT", {
+          endpoint: ENDPOINT,
+          keys: { ...keys, auth: "not base64!" },
+        }),
+      );
+
+      expect(insecure.status).toBe(400);
+      expect(badKey.status).toBe(400);
+      expect(db.upsertPushSubscription).not.toHaveBeenCalled();
+    });
+
+    it("rejects unknown hosts, oversized endpoints and oversized keys", async () => {
+      const put = (body: unknown) =>
+        internalRequest("/push-subscriptions", jsonInit("PUT", body));
+
+      const foreignHost = await put({
+        endpoint: "https://example.com/x",
+        keys,
+      });
+      const lookalikeHost = await put({
+        endpoint: "https://fcm.googleapis.com.evil.com/x",
+        keys,
+      });
+      const longEndpoint = await put({
+        endpoint: `${ENDPOINT}/${"a".repeat(2048)}`,
+        keys,
+      });
+      const longKey = await put({
+        endpoint: ENDPOINT,
+        keys: { ...keys, p256dh: "a".repeat(257) },
+      });
+
+      expect(foreignHost.status).toBe(400);
+      expect(lookalikeHost.status).toBe(400);
+      expect(longEndpoint.status).toBe(400);
+      expect(longKey.status).toBe(400);
+      expect(db.upsertPushSubscription).not.toHaveBeenCalled();
+    });
+
+    it("reports this browser's status", async () => {
+      db.hasPushSubscription.mockResolvedValue(true);
+      db.countPushSubscriptionsForUser.mockResolvedValue(2);
+
+      const response = await internalRequest(
+        "/push-subscriptions/status",
+        jsonInit("POST", { endpoint: ENDPOINT }),
+      );
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({
+        thisBrowser: true,
+        otherCount: 1,
+      });
+    });
+
+    it("deletes only the session user's row", async () => {
+      const response = await internalRequest(
+        "/push-subscriptions",
+        jsonInit("DELETE", { endpoint: ENDPOINT }),
+      );
+
+      expect(response.status).toBe(204);
+      expect(db.deletePushSubscription).toHaveBeenCalledWith(admin, {
+        userId: USER_ID,
+        endpoint: ENDPOINT,
+      });
+    });
+
+    it("rejects a push notification setting", async () => {
+      const response = await internalRequest(
+        "/me/notification-settings",
+        jsonInit("PUT", {
+          type: "new_companies",
+          channel: "push",
+          enabled: true,
+        }),
+      );
+
+      expect(response.status).toBe(400);
+      expect(db.upsertNotificationSetting).not.toHaveBeenCalled();
+    });
   });
 });

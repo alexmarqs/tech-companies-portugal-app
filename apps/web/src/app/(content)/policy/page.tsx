@@ -14,6 +14,7 @@ const description =
 export const metadata: Metadata = {
   title,
   description,
+  alternates: { canonical: `${APP_URL}/policy` },
   openGraph: {
     ...defaultOpenGraphMetadata,
     title,
@@ -27,7 +28,7 @@ export const metadata: Metadata = {
   },
 };
 
-const LAST_UPDATED = "March 2026";
+const LAST_UPDATED = "December 2026";
 
 export default function PolicyPage() {
   return (
@@ -107,30 +108,49 @@ export default function PolicyPage() {
             <ul className="list-disc pl-5 flex flex-col gap-1.5">
               <li>
                 <strong className="text-foreground">Usage data</strong> — pages
-                visited, search queries, and interactions with the directory,
-                collected in aggregate and anonymised form via our analytics
-                provider
+                visited, search queries, and interactions with the directory.
+                These are not linked to your account.
               </li>
               <li>
                 <strong className="text-foreground">Technical data</strong> —
-                browser type, device type, and approximate geographic region
-                derived from IP addresses (not stored in identifiable form)
+                browser and device type, IP address, and approximate location
+                derived from the IP address. We use IP addresses to handle
+                requests, limit excessive traffic, and prevent abuse.
               </li>
               <li>
-                <strong className="text-foreground">
-                  Voluntary submissions
-                </strong>{" "}
-                — if you submit a company listing or contact us, we may retain
-                the information you provide for the purpose of processing your
-                request
+                <strong className="text-foreground">Companies</strong> — the
+                companies you submit or claim, any contact email you give, and
+                the teams you belong to. Teammates can see each other’s name,
+                email, and picture. If someone invites you to a team, we store
+                your email address to send the invitation.
+              </li>
+              <li>
+                <strong className="text-foreground">API keys</strong> — each
+                key’s name, access level, and when it was last used
+              </li>
+              <li>
+                <strong className="text-foreground">Push subscriptions</strong>{" "}
+                — when you enable browser notifications, we store the
+                subscription endpoint, delivery keys, and browser information
+                with your account so we can send notifications to that browser.
+                You can turn them off in Settings.
+              </li>
+              <li>
+                <strong className="text-foreground">Purchase records</strong> —
+                when paid Featured checkout is available, we keep the company
+                selected, order and customer identifiers, placement details,
+                payment or refund status, and your account ID if you were signed
+                in. We use these records to manage placements and refunds.
               </li>
             </ul>
             <p>
               When you create an account via OAuth sign-in (GitHub or Google),
               we receive and store your email address, display name, and profile
-              picture from your identity provider. Anonymous visitors to the
-              directory do not have any personally identifiable information
-              collected or stored.
+              picture from your identity provider.
+            </p>
+            <p>
+              New accounts receive a weekly email when new companies are added.
+              You can turn it off at any time in Settings.
             </p>
           </div>
         </section>
@@ -142,15 +162,13 @@ export default function PolicyPage() {
           <div className="flex flex-col gap-3">
             <p>
               We use PostHog to understand how visitors use the Service. PostHog
-              collects anonymised event data such as page views and feature
-              interactions. This data helps us improve the directory experience.
+              collects event data such as page views and feature interactions.
+              This data helps us improve the directory experience.
             </p>
             <p>
-              PostHog is configured in &ldquo;identified-only&rdquo; mode:
-              anonymous visitors are not individually profiled. Authenticated
-              users may be associated with their activity within PostHog. No
-              sensitive personal data (passwords, payment info) is sent. For
-              more information, see the{" "}
+              PostHog stores nothing in your browser: no cookies and no local
+              storage. We do not link this data to your account or follow you
+              between visits. For more information, see the{" "}
               <a
                 href="https://posthog.com/privacy"
                 target="_blank"
@@ -174,11 +192,6 @@ export default function PolicyPage() {
               to support core functionality:
             </p>
             <ul className="list-disc pl-5 flex flex-col gap-1.5">
-              <li>
-                <strong className="text-foreground">Analytics cookies</strong> —
-                set by PostHog to distinguish unique sessions and measure usage
-                patterns
-              </li>
               <li>
                 <strong className="text-foreground">Preference storage</strong>{" "}
                 — local storage may be used to remember UI preferences such as
@@ -218,23 +231,58 @@ export default function PolicyPage() {
               <li>
                 <strong className="text-foreground">Vercel</strong> — used to
                 host and serve the application, and to run background jobs such
-                as sending weekly digests; may process IP addresses as part of
-                request handling, and handles email addresses to dispatch
-                notification emails
+                as sending digests; may process IP addresses as part of request
+                handling, and handles email addresses to dispatch notification
+                emails
               </li>
               <li>
                 <strong className="text-foreground">Plunk</strong> — used to
-                send transactional and notification emails (welcome email on
-                sign-up and weekly digest for opted-in users)
+                send transactional and notification emails, including welcome
+                emails, company invitations, and the weekly email about new
+                companies
               </li>
               <li>
                 <strong className="text-foreground">Upstash Redis</strong> —
-                used for server-side caching; does not store personal data
+                used for server-side caching and rate limiting. Rate-limit
+                counters may be associated with an IP address or an account or
+                API key identifier.
               </li>
               <li>
-                <strong className="text-foreground">Logos.dev</strong> — used to
-                fetch company logo images based on domain names; no personal
-                data is involved
+                <strong className="text-foreground">Logo.dev</strong> — used to
+                fetch company logos using the domain names of listed companies
+              </li>
+              <li>
+                <strong className="text-foreground">Other websites</strong> —
+                the OpenStatus badge and some company images load from other
+                servers, which can see your IP address
+              </li>
+              <li>
+                <strong className="text-foreground">
+                  Browser push services
+                </strong>{" "}
+                deliver notifications when you opt in. We send the notification
+                through the push service associated with your browser.
+              </li>
+              <li>
+                <strong className="text-foreground">
+                  Stripe Managed Payments
+                </strong>{" "}
+                handles purchases of Featured listings. Link is the merchant of
+                record. We send Stripe the company identifier and placement
+                duration and, if you’re signed in, your email address and
+                account identifier. Stripe collects payment and billing details
+                directly at checkout. We do not store your full card number or
+                security code. Link uses your email address to send receipts,
+                invoices and refund notices. Stripe sends us payment and refund
+                updates so we can activate, extend or adjust the placement. See
+                the{" "}
+                <a
+                  href="https://stripe.com/privacy"
+                  className="text-primary underline underline-offset-4 hover:opacity-70 transition-opacity"
+                >
+                  Stripe Privacy Policy
+                </a>
+                .
               </li>
             </ul>
             <p>
@@ -272,13 +320,23 @@ export default function PolicyPage() {
           <h2 className="text-base font-bold text-foreground mb-4">
             7. Data Retention
           </h2>
-          <p>
-            Anonymised analytics data is retained for as long as necessary to
-            understand usage trends. Account data (email address, display name,
-            and avatar) is retained for as long as your account is active. You
-            may delete your account at any time via the Settings page, which
-            permanently removes your profile data and avatar from our systems.
-          </p>
+          <div className="flex flex-col gap-3">
+            <p>
+              Analytics data is retained for as long as necessary to understand
+              usage trends. Account data (email address, display name, and
+              avatar) is retained for as long as your account is active. You may
+              delete your account at any time via the Settings page, which
+              permanently removes your profile data and avatar from our systems.
+              We keep company pages and submissions; contact us if you want a
+              contact email removed from a submission.
+            </p>
+            <p>
+              Deleting your account disconnects your account ID from past
+              purchases. We retain the order records described above to track
+              placements and refunds. Deleting your directory account does not
+              delete records held separately by Stripe or Link.
+            </p>
+          </div>
         </section>
 
         <section id="governing-law" className="scroll-mt-20">
@@ -300,14 +358,14 @@ export default function PolicyPage() {
             If you have questions about this Privacy Policy or wish to exercise
             your data rights, please reach out via{" "}
             <a
-              href="https://github.com/alexmarqs/tech-companies-portugal"
+              href="https://github.com/alexmarqs/tech-companies-portugal-app"
               target="_blank"
               rel="noreferrer"
               className="text-primary underline underline-offset-4 hover:opacity-70 transition-opacity"
             >
               GitHub
-            </a>{" "}
-            on{" "}
+            </a>
+            , on{" "}
             <a
               href="https://x.com/alexlmarques"
               target="_blank"
@@ -341,7 +399,7 @@ export default function PolicyPage() {
           This policy was last reviewed in {LAST_UPDATED}. Previous versions are
           available in the{" "}
           <a
-            href="https://github.com/alexmarqs/tech-companies-portugal"
+            href="https://github.com/alexmarqs/tech-companies-portugal-app"
             target="_blank"
             rel="noreferrer"
             className="underline underline-offset-4 hover:text-foreground transition-colors"

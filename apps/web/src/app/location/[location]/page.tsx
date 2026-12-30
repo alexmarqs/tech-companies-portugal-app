@@ -2,16 +2,22 @@ import { AccentHeading } from "@/components/AccentHeading";
 import CompaniesList from "@/components/CompaniesList";
 import { CompaniesListSkeleton } from "@/components/CompaniesListSkeleton";
 import { JsonLdScript } from "@/components/JsonLdScript";
-import { NotificationsSideSection } from "@/components/NotificationsSideSection";
 import { PageBreadcrumb } from "@/components/PageBreadcrumb";
+import { RelatedLinks } from "@/components/RelatedLinks";
+import {
+  categoryLocationPath,
+  getCategoryLocations,
+} from "@/lib/category-locations";
 import {
   generateBreadcrumbJsonLd,
   generateItemListJsonLd,
   generateJsonLdGraph,
 } from "@/lib/json-ld";
 import {
+  isRemoteLocation,
   locationHeadingParts,
   locationPageDescription,
+  locationPageHeading,
   locationPageIntro,
   locationPageTitle,
 } from "@/lib/locations";
@@ -22,6 +28,7 @@ import {
   defaultTwitterMetadata,
 } from "@/lib/metadata";
 import type { NextParams } from "@/lib/types";
+import { normalizeText } from "@tech-companies-portugal/core";
 import { getParsedCompaniesData } from "@tech-companies-portugal/core/server";
 import type { Metadata } from "next";
 import { Suspense } from "react";
@@ -37,7 +44,7 @@ export async function generateMetadata({
 
   const title = locationPageTitle(location);
   const description = locationPageDescription(location);
-  const keywords = `tech companies in ${location}, ${location} software companies, ${location} startups, tech companies portugal`;
+  const keywords = `${locationPageHeading(location).toLowerCase()}, ${location} software companies, ${location} startups, tech companies portugal`;
 
   const metadata = {
     ...defaultMetadata,
@@ -88,6 +95,10 @@ export default async function LocationPage({
     company.locations.includes(location),
   );
 
+  const categoriesHere = getCategoryLocations(companies).filter(
+    (pair) => pair.location === location,
+  );
+
   const itemListJsonLd = generateItemListJsonLd(
     filteredCompanies,
     locationPageTitle(location),
@@ -129,11 +140,25 @@ export default async function LocationPage({
           </p>
         </div>
 
-        <div className="flex w-full flex-col gap-4">
+        <div className="mb-6">
+          <RelatedLinks
+            title={
+              isRemoteLocation(location)
+                ? "Remote by sector"
+                : `By sector in ${location}`
+            }
+            links={categoriesHere.map((pair) => ({
+              href: categoryLocationPath(pair.category, location),
+              label: normalizeText(pair.category),
+              count: pair.count,
+            }))}
+          />
+        </div>
+
+        <div className="mb-12 flex w-full flex-col gap-4">
           <Suspense fallback={<CompaniesListSkeleton />}>
             <CompaniesList allCompanies={filteredCompanies} isDedicatedPage />
           </Suspense>
-          <NotificationsSideSection variant="compact" className="mt-2" />
         </div>
       </div>
     </section>

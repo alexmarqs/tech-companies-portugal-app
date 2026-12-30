@@ -1,4 +1,5 @@
 import type { AvatarStorage } from "../../services/avatars/types";
+import type { CatalogCacheService } from "../../services/catalog-cache/types";
 import type { UsersRepository } from "../../services/users/types";
 import { ValidationError } from "../errors";
 import type { UserApiKeysRevoker, UsersUseCases } from "./types";
@@ -10,10 +11,12 @@ export const createUsersUseCases = ({
   usersRepository,
   avatarStorage,
   apiKeysRevoker,
+  catalogCacheService,
 }: {
   usersRepository: UsersRepository;
   avatarStorage: AvatarStorage;
   apiKeysRevoker: UserApiKeysRevoker;
+  catalogCacheService: CatalogCacheService;
 }): UsersUseCases => ({
   getProfileUseCase(userId) {
     return usersRepository.getProfile(userId);
@@ -56,5 +59,13 @@ export const createUsersUseCases = ({
     await apiKeysRevoker.revokeAllForUser(userId);
 
     await usersRepository.deleteUser(userId);
+
+    // A company they owned is no longer claimed. The account is already gone:
+    // should this fail, the site just catches up within a day.
+    try {
+      await catalogCacheService.expireCatalog();
+    } catch (error) {
+      console.error("[users] catalog not expired", error);
+    }
   },
 });

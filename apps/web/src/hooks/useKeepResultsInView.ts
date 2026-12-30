@@ -24,9 +24,10 @@ export const useKeepResultsInView = (resultCount: number) => {
       return;
     }
 
-    // Measured on the next frame: the facet selects and pagination ask nuqs to
-    // scroll the window itself, and this must not fight that — by then the list
-    // is already in view and there is nothing left to do.
+    // Measured on the next frame: the facet selects and pagination scroll the
+    // results into view themselves (`scrollToResults`), and this must not
+    // fight that — by then the list is already in view and there is nothing
+    // left to do.
     const frame = requestAnimationFrame(() => {
       const list = listRef.current;
 

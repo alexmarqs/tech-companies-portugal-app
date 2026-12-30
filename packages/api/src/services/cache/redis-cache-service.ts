@@ -1,38 +1,24 @@
 import type { Redis } from "@upstash/redis";
+import { withAdapterError } from "../../lib/adapter-error";
 import type { CacheService } from "./types";
+
+const ADAPTER = "RedisCacheService";
 
 export const createRedisCacheService = ({
   redis,
 }: {
   redis: Redis;
 }): CacheService => ({
-  async get(key) {
-    try {
-      return await redis.get(key);
-    } catch (error) {
-      throw new Error("[RedisCacheService] Error getting cache key", {
-        cause: error,
-      });
-    }
-  },
+  get: (key) =>
+    withAdapterError(ADAPTER, "getting cache key", async () => redis.get(key)),
 
-  async set(key, value, ttlSeconds) {
-    try {
+  set: (key, value, ttlSeconds) =>
+    withAdapterError(ADAPTER, "setting cache key", async () => {
       await redis.set(key, value, { ex: ttlSeconds });
-    } catch (error) {
-      throw new Error("[RedisCacheService] Error setting cache key", {
-        cause: error,
-      });
-    }
-  },
+    }),
 
-  async setIfAbsent(key, value, ttlSeconds) {
-    try {
+  setIfAbsent: (key, value, ttlSeconds) =>
+    withAdapterError(ADAPTER, "setting cache key if absent", async () => {
       await redis.set(key, value, { ex: ttlSeconds, nx: true });
-    } catch (error) {
-      throw new Error("[RedisCacheService] Error setting cache key if absent", {
-        cause: error,
-      });
-    }
-  },
+    }),
 });

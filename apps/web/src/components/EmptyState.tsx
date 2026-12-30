@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import Image from "next/image";
+import type { ReactNode } from "react";
 import emptyImage from "../../public/assets/images/empty.png";
 
 type EmptyStateProps = {
@@ -7,6 +8,7 @@ type EmptyStateProps = {
   description?: string;
   imagePath?: string;
   className?: string;
+  children?: ReactNode;
 };
 
 export const EmptyState = ({
@@ -14,6 +16,7 @@ export const EmptyState = ({
   description,
   imagePath,
   className,
+  children,
 }: EmptyStateProps) => {
   return (
     <div
@@ -35,6 +38,7 @@ export const EmptyState = ({
           {description}
         </p>
       )}
+      {children}
     </div>
   );
 };

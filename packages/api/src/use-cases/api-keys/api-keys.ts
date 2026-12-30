@@ -141,7 +141,7 @@ export const createApiKeysUseCases = ({
       return apiKeysRepository.listForUser(userId);
     },
 
-    async createApiKeyUseCase(userId, { name, expiresInDays }) {
+    async createApiKeyUseCase(userId, { name, permission, expiresInDays }) {
       // Not atomic: two concurrent creates can both pass. Acceptable for a
       // settings form; the cap only bounds abuse of per-key rate limits.
       if (
@@ -160,9 +160,7 @@ export const createApiKeysUseCases = ({
         name,
         keyPrefix,
         keyHash,
-        // Keys are read-only until the public API has write routes and
-        // enforces `read_write` (see the roadmap, Phase 1.5).
-        permission: "read",
+        permission,
         rateLimitPerMinute: API_KEY_RATE_LIMIT_PER_MINUTE,
         expiresAt: expiresInDays
           ? new Date(Date.now() + expiresInDays * DAY_MS).toISOString()

@@ -12,9 +12,9 @@ export const ApiKeySchema = z.object({
   revoked_at: z.string().optional(),
 });
 
-// No `permission`: keys are read-only for now (see the create use case).
 export const CreateApiKeyBodySchema = z.object({
   name: z.string().trim().min(1).max(100),
+  permission: z.enum(["read", "read_write"]).default("read"),
   expiresInDays: z
     .union([z.literal(30), z.literal(90), z.literal(365)])
     .nullable(),

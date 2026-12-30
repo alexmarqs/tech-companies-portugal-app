@@ -1,10 +1,18 @@
+import { navBrowse } from "@/lib/nav";
+import { getParsedCompaniesData } from "@tech-companies-portugal/core/server";
+import { Plus } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { InstallPWAButton } from "./InstallPWAButton";
-import { NavLink } from "./NavLink";
+import { MobileNav } from "./MobileNav";
+import { NavMenu } from "./NavMenu";
 import { UserMenu } from "./UserMenu";
+import { Button } from "./ui/button";
 
-export default function Navbar() {
+export default async function Navbar() {
+  const { companies } = await getParsedCompaniesData();
+  const browse = navBrowse(companies);
+
   return (
     <header
       className="sticky top-0 z-50 border-b border-border/70 bg-background/90 backdrop-blur-xl"
@@ -30,21 +38,25 @@ export default function Navbar() {
           </span>
         </Link>
 
-        <nav
-          className="flex items-center gap-1 sm:gap-2"
-          aria-label="Main navigation"
-        >
-          <NavLink href="/#directory">Companies</NavLink>
-          <NavLink href="/integrations" activePrefix="/integrations">
-            Integrations
-          </NavLink>
-          <NavLink href="/about" activePrefix="/about">
-            About
-          </NavLink>
+        <NavMenu browse={browse} />
 
+        <div className="flex items-center gap-1 sm:gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            className="rounded-full border-primary/30 bg-card/70 text-primary hover:bg-accent hover:text-primary"
+            asChild
+          >
+            <Link href="/submit">
+              <Plus aria-hidden="true" />
+              <span className="sm:hidden">Submit</span>
+              <span className="hidden sm:inline">Submit company</span>
+            </Link>
+          </Button>
           <InstallPWAButton />
           <UserMenu />
-        </nav>
+          <MobileNav browse={browse} />
+        </div>
       </div>
     </header>
   );

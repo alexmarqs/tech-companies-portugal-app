@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { isIOSDevice } from "@/lib/push/support";
 import { Download, Share } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -15,8 +16,6 @@ type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 };
-
-const IS_IOS_USER_AGENT_REGEX = /iphone|ipad|ipod/i;
 
 export function InstallPWAButton() {
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(
@@ -31,7 +30,7 @@ export function InstallPWAButton() {
       window.matchMedia("(display-mode: standalone)").matches ||
       (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
-    setIsIos(IS_IOS_USER_AGENT_REGEX.test(navigator.userAgent));
+    setIsIos(isIOSDevice(navigator.userAgent, navigator.maxTouchPoints));
     setIsInstalled(standalone);
 
     const handleInstallPrompt = (event: Event) => {

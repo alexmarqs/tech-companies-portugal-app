@@ -38,7 +38,18 @@ export interface paths {
     delete?: never;
     options?: never;
     head?: never;
-    patch?: never;
+    /**
+     * Update a company you manage
+     * @description Changes the listing of a company the API key's user is a member of
+     *     (they claimed it, or were invited as an editor). Send only the fields
+     *     to change; the change is live at once. Needs a key created with edit
+     *     access.
+     *
+     *     The name and slug cannot be changed, and `websiteUrl` must stay on the
+     *     same domain. For URL fields, `""` clears the link. `coverUrl` takes a
+     *     link to an image hosted elsewhere.
+     */
+    patch: operations["updateCompany"];
     trace?: never;
   };
   "/categories": {
@@ -75,6 +86,32 @@ export interface paths {
     get: operations["listLocations"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/submissions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Submit a company
+     * @description Proposes a company for the directory.
+     *
+     *     Send existing values by name or slug in `categories` and `locations`.
+     *     Use `suggestedCategories` and `suggestedLocations` for values missing from
+     *     the directory. Provide at least one category and city across the fields.
+     *     Submissions are limited to 5 per hour per API key, and to 5 waiting for
+     *     review at once per account (409 with `limit_reached`).
+     */
+    post: operations["submitCompany"];
     delete?: never;
     options?: never;
     head?: never;
@@ -118,6 +155,8 @@ export interface components {
       instagramUrl?: string;
       /** Format: uri */
       facebookUrl?: string;
+      /** Format: uri */
+      coverUrl?: string;
       categories: components["schemas"]["CategoryReference"][];
       locations: components["schemas"]["LocationReference"][];
     };
@@ -149,6 +188,31 @@ export interface components {
     CompanyResponse: {
       data: components["schemas"]["Company"];
     };
+    CompanyUpdateRequest: {
+      description?: string;
+      /** @description Must stay on the listing's current domain. */
+      websiteUrl?: string;
+      /** @description An `https` link to the header image of the company page. `""` removes the cover. */
+      coverUrl?: string;
+      careersUrl?: string;
+      githubUrl?: string;
+      instagramUrl?: string;
+      facebookUrl?: string;
+      /**
+       * @description Existing categories, by name or slug (see `GET /categories`). At least one.
+       * @example [
+       *       "fintech"
+       *     ]
+       */
+      categories?: string[];
+      /**
+       * @description Existing locations, by name or slug (see `GET /locations`). At least one.
+       * @example [
+       *       "lisboa"
+       *     ]
+       */
+      locations?: string[];
+    };
     CategoriesResponse: {
       data: components["schemas"]["Category"][];
     };
@@ -162,6 +226,50 @@ export interface components {
     Location: components["schemas"]["LocationReference"] & {
       /** @example 85 */
       companyCount: number;
+    };
+    CompanySubmissionResponse: {
+      data: {
+        /** Format: uuid */
+        id: string;
+        /** @enum {string} */
+        status: "pending";
+        /** Format: date-time */
+        createdAt: string;
+      };
+    };
+    CompanySubmissionRequest: {
+      /** @example Acme */
+      name: string;
+      /** @example https://acme.pt */
+      websiteUrl: string;
+      /** @example Payments infrastructure for Portuguese SMEs. */
+      description: string;
+      /**
+       * @description Existing categories, by name or slug. Can be empty if suggesting a category.
+       * @example [
+       *       "fintech"
+       *     ]
+       */
+      categories: string[];
+      /**
+       * @description Existing locations, by name or slug (see `GET /locations`).
+       * @default []
+       * @example [
+       *       "lisboa"
+       *     ]
+       */
+      locations: string[];
+      suggestedCategories?: string[];
+      suggestedLocations?: string[];
+      /** @description Legacy field for a single city suggestion. */
+      otherLocation?: string;
+      careersUrl?: string;
+      githubUrl?: string;
+      /**
+       * Format: email
+       * @description Optional. Gets one email when the submission is reviewed.
+       */
+      submitterEmail?: string;
     };
   };
   responses: never;
@@ -338,6 +446,95 @@ export interface operations {
       };
     };
   };
+  updateCompany: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CompanyUpdateRequest"];
+      };
+    };
+    responses: {
+      /** @description The updated company */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CompanyResponse"];
+        };
+      };
+      /** @description Invalid request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Invalid or missing API key */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The API key is read-only, or its user is not a member of this company */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Company not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unexpected server error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Service temporarily unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
   listCategories: {
     parameters: {
       query?: never;
@@ -432,6 +629,84 @@ export interface operations {
       };
       /** @description Invalid or missing API key */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Rate limit exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Unexpected server error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Service temporarily unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  submitCompany: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CompanySubmissionRequest"];
+      };
+    };
+    responses: {
+      /** @description Submitted for review */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CompanySubmissionResponse"];
+        };
+      };
+      /** @description Invalid request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Invalid or missing API key */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The company is already listed or waiting for review, or the account has too many waiting */
+      409: {
         headers: {
           [name: string]: unknown;
         };

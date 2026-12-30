@@ -4,8 +4,11 @@ import {
   toFilterSlug,
 } from "@tech-companies-portugal/core";
 import { getParsedCompaniesData } from "@tech-companies-portugal/core/server";
+import { withAdapterError } from "../../lib/adapter-error";
 import { buildFilterDefinitions } from "../../lib/filters";
 import type { CatalogService } from "./types";
+
+const ADAPTER = "CoreCatalogService";
 
 const categoryNames = (company: Company) => getCategoryList(company.categories);
 
@@ -22,11 +25,11 @@ const bySlug = (a: Company, b: Company) =>
  * after`, `limit + 1` rows for `hasMore`) maps to `WHERE slug > $after ORDER BY
  * slug COLLATE "C" LIMIT $limit + 1`, so a database-backed adapter keeps the
  * API contract. Only switch for full-text search, a catalog too big to load
- * per request, or fresher data than the daily sync.
+ * per request, or fresher data than its cache tag gives.
  */
 export const createCoreCatalogService = (): CatalogService => ({
-  async listCompanies({ category, location }, { limit, after }) {
-    try {
+  listCompanies: ({ category, location }, { limit, after }) =>
+    withAdapterError(ADAPTER, "listing companies", async () => {
       const { companies, updatedAtISODate } = await getParsedCompaniesData();
 
       const matching = companies
@@ -47,45 +50,35 @@ export const createCoreCatalogService = (): CatalogService => ({
         hasMore: page.length > limit,
         updatedAt: updatedAtISODate ?? null,
       };
-    } catch (error) {
-      throw new Error("[CoreCatalogService] Error listing companies", {
-        cause: error,
-      });
-    }
-  },
+    }),
 
-  async findCompanyBySlug(slug) {
-    try {
+  findCompanyBySlug: (slug) =>
+    withAdapterError(ADAPTER, "finding company", async () => {
       const { companies } = await getParsedCompaniesData();
       return companies.find((company) => company.slug === slug) ?? null;
-    } catch (error) {
-      throw new Error("[CoreCatalogService] Error finding company", {
-        cause: error,
-      });
-    }
-  },
+    }),
 
-  async listCategories() {
-    try {
+  listCategories: () =>
+    withAdapterError(ADAPTER, "listing categories", async () => {
       const { companies } = await getParsedCompaniesData();
       return buildFilterDefinitions(companies.map(categoryNames));
-    } catch (error) {
-      throw new Error("[CoreCatalogService] Error listing categories", {
-        cause: error,
-      });
-    }
-  },
+    }),
 
-  async listLocations() {
-    try {
+  listAllowedValues: () =>
+    withAdapterError(ADAPTER, "listing allowed values", async () => {
+      const { availableCategories, availableLocations } =
+        await getParsedCompaniesData();
+      return {
+        categories: availableCategories,
+        locations: availableLocations,
+      };
+    }),
+
+  listLocations: () =>
+    withAdapterError(ADAPTER, "listing locations", async () => {
       const { companies } = await getParsedCompaniesData();
       return buildFilterDefinitions(
         companies.map((company) => company.locations),
       );
-    } catch (error) {
-      throw new Error("[CoreCatalogService] Error listing locations", {
-        cause: error,
-      });
-    }
-  },
+    }),
 });

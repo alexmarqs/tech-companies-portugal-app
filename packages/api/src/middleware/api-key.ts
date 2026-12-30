@@ -1,6 +1,8 @@
 import type { Context } from "hono";
 import { createMiddleware } from "hono/factory";
 import { errorBody } from "../lib/api-error";
+import { getClientIp } from "../lib/client-ip";
+import type { ApiKeyPrincipal } from "../services/api-keys/types";
 import type { RateLimitResult } from "../services/ratelimit/types";
 import type { ApiKeysUseCases } from "../use-cases/api-keys/types";
 
@@ -12,9 +14,28 @@ const getBearerToken = (authorization: string | undefined) => {
 
 const isProdEnv = process.env.NODE_ENV === "production";
 
-// Vercel sets x-forwarded-for itself, so the first entry is the client.
-const getClientIp = (forwardedFor: string | undefined, realIp?: string) =>
-  forwardedFor?.split(",")[0]?.trim() || realIp || "unknown";
+/** Set on every authenticated v1 request: the key and its owner. */
+export type ApiKeyEnv = { Variables: { apiKey: ApiKeyPrincipal } };
+
+/**
+ * For v1 routes that change live data: the key must have been created with
+ * edit access (`read_write`). Runs after `withRequireApiKey`.
+ */
+export const withRequireWritePermission = createMiddleware<ApiKeyEnv>(
+  async (c, next) => {
+    if (c.get("apiKey").permission !== "read_write") {
+      return c.json(
+        errorBody({
+          code: "read_only_api_key",
+          message:
+            "This API key is read-only. Create a key with edit access to change a company.",
+        }),
+        403,
+      );
+    }
+    await next();
+  },
+);
 
 /** Redis is down (or, in production, not configured): no limiting, no API. */
 const unavailable = (c: Context) => {
@@ -28,19 +49,29 @@ const unavailable = (c: Context) => {
   );
 };
 
-export const withRequireApiKey = (apiKeys: ApiKeysUseCases) =>
-  createMiddleware(async (c, next) => {
-    const token = getBearerToken(c.req.header("Authorization"));
+const invalidApiKey = (c: Context) => {
+  c.header("WWW-Authenticate", 'Bearer realm="Tech Companies Portugal API"');
+  return c.json(
+    errorBody({
+      code: "invalid_api_key",
+      message: "A valid API key is required.",
+    }),
+    401,
+  );
+};
 
-    const result = token
-      ? await apiKeys.authenticateApiKeyUseCase(
-          token,
-          getClientIp(
-            c.req.header("x-forwarded-for"),
-            c.req.header("x-real-ip"),
-          ),
-        )
-      : ({ status: "invalid" } as const);
+export const withRequireApiKey = (
+  getApiKeysUseCases: () => Promise<ApiKeysUseCases>,
+) =>
+  createMiddleware<ApiKeyEnv>(async (c, next) => {
+    const token = getBearerToken(c.req.header("Authorization"));
+    if (!token) return invalidApiKey(c);
+
+    const apiKeys = await getApiKeysUseCases();
+    const result = await apiKeys.authenticateApiKeyUseCase(
+      token,
+      getClientIp(c.req.header("x-forwarded-for"), c.req.header("x-real-ip")),
+    );
 
     if (result.status === "unavailable") return unavailable(c);
 
@@ -56,19 +87,7 @@ export const withRequireApiKey = (apiKeys: ApiKeysUseCases) =>
       );
     }
 
-    if (result.status === "invalid") {
-      c.header(
-        "WWW-Authenticate",
-        'Bearer realm="Tech Companies Portugal API"',
-      );
-      return c.json(
-        errorBody({
-          code: "invalid_api_key",
-          message: "A valid API key is required.",
-        }),
-        401,
-      );
-    }
+    if (result.status === "invalid") return invalidApiKey(c);
 
     const { principal } = result;
 
@@ -87,6 +106,8 @@ export const withRequireApiKey = (apiKeys: ApiKeysUseCases) =>
     }
 
     if (!rateLimit && isProdEnv) return unavailable(c);
+
+    c.set("apiKey", principal);
 
     if (rateLimit) {
       c.header("X-RateLimit-Limit", String(rateLimit.limit));

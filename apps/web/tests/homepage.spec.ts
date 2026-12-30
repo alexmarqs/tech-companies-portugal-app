@@ -1,4 +1,17 @@
-import { expect, test } from "@playwright/test";
+import { type Page, expect, test } from "@playwright/test";
+
+// `scroll-mt-24` on the directory section keeps it clear of the navbar.
+const DIRECTORY_SCROLL_OFFSET = 96;
+
+/** Changing a filter or page scrolls back to the filters and results. */
+const expectScrolledToDirectory = (page: Page) =>
+  expect
+    .poll(() =>
+      page
+        .locator("#directory")
+        .evaluate((element) => Math.round(element.getBoundingClientRect().top)),
+    )
+    .toBe(DIRECTORY_SCROLL_OFFSET);
 
 test.describe("Homepage e2e tests", () => {
   test.beforeEach(async ({ page }) => {
@@ -33,7 +46,9 @@ test.describe("Homepage e2e tests", () => {
       page.getByRole("combobox", { name: "Category" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("textbox", { name: "Search by name or description" }),
+      page.getByRole("textbox", {
+        name: "Search by name, description, category or city",
+      }),
     ).toBeVisible();
     await expect(
       page.getByRole("combobox", { name: "Location" }),
@@ -52,16 +67,15 @@ test.describe("Homepage e2e tests", () => {
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await lastPageButton.click();
     await expect(lastPageButton).toHaveAttribute("aria-current", "page");
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await expectScrolledToDirectory(page);
   });
 
   test("Check if footer sections are visible", async ({ page }) => {
-    await expect(
-      page.getByRole("link", { name: "List your company" }),
-    ).toBeVisible();
-
     // check if footer navigation links are visible
     const footer = page.getByRole("contentinfo");
+    await expect(
+      footer.getByRole("link", { name: "Submit a company" }),
+    ).toBeVisible();
     await expect(footer.getByRole("link", { name: "About" })).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Privacy Policy" }),
@@ -91,7 +105,7 @@ test.describe("Homepage e2e tests", () => {
 
   test("Search filter works", async ({ page }) => {
     const searchBox = page.getByRole("textbox", {
-      name: "Search by name or description",
+      name: "Search by name, description, category or city",
     });
     await searchBox.pressSequentially("Bosch", { delay: 40 });
 
@@ -132,7 +146,7 @@ test.describe("Homepage e2e tests", () => {
     expect(categoryName).toBeTruthy();
     await categoryOption.click();
     await expect(category).toContainText(categoryName as string);
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await expectScrolledToDirectory(page);
     await expect(resultsCount).not.toContainText(unfilteredTotal as string);
     await expect(
       page.getByRole("button", { name: "Clear all filters" }),
@@ -149,7 +163,7 @@ test.describe("Homepage e2e tests", () => {
     expect(locationName).toBeTruthy();
     await locationOption.click();
     await expect(location).toContainText(locationName as string);
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await expectScrolledToDirectory(page);
     await expect(resultsCount).not.toContainText(unfilteredTotal as string);
   });
 });

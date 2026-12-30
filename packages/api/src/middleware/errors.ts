@@ -8,8 +8,10 @@ import type { SessionEnv } from "./session";
 const statusByCode = {
   validation_error: 400,
   unauthorized: 401,
+  forbidden: 403,
   not_found: 404,
   conflict: 409,
+  rate_limited: 429,
 } satisfies Record<UseCaseErrorCode, ContentfulStatusCode>;
 
 export const globalErrorHandler: ErrorHandler = (error, c) => {

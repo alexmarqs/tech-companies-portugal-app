@@ -79,6 +79,9 @@ describe("authenticated API", () => {
     expect(document.paths["/companies/{slug}"].get.operationId).toBe(
       "getCompany",
     );
+    expect(document.paths["/companies/{slug}"].patch.operationId).toBe(
+      "updateCompany",
+    );
     expect(document.paths["/categories"].get.operationId).toBe(
       "listCategories",
     );
@@ -93,6 +96,27 @@ describe("authenticated API", () => {
     expect(dataResponse.status).toBe(401);
     expect(dataResponse.headers.get("www-authenticate")).toContain("Bearer");
     expect((await dataResponse.json()).error.code).toBe("invalid_api_key");
+  });
+
+  it("requires a key to edit a company", async () => {
+    const update = await app.request("/api/v1/companies/alpha", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ description: "Not mine" }),
+    });
+
+    expect(update.status).toBe(401);
+  });
+
+  it("refuses to edit a company with a read-only key", async () => {
+    const update = await apiRequest("/api/v1/companies/alpha", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ description: "Changed" }),
+    });
+
+    expect(update.status).toBe(403);
+    expect((await update.json()).error.code).toBe("read_only_api_key");
   });
 
   it("requires a key on every documented route", async () => {

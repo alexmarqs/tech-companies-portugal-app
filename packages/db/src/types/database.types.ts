@@ -7,11 +7,6 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
-  __InternalSupabase: {
-    PostgrestVersion: "12.2.3"
-  }
   public: {
     Tables: {
       api_keys: {
@@ -67,11 +62,15 @@ export type Database = {
       companies: {
         Row: {
           archived_at: string | null
+          brand_color: string | null
           careers_url: string
           categories: string[]
+          cover_url: string | null
           created_at: string
           description: string
           facebook_url: string
+          featured_reminder_for: string | null
+          featured_until: string | null
           github_url: string
           id: string
           instagram_url: string
@@ -82,15 +81,20 @@ export type Database = {
           slug: string
           source: string
           updated_at: string
+          updated_by: string | null
           website_url: string
         }
         Insert: {
           archived_at?: string | null
+          brand_color?: string | null
           careers_url?: string
           categories?: string[]
+          cover_url?: string | null
           created_at?: string
           description?: string
           facebook_url?: string
+          featured_reminder_for?: string | null
+          featured_until?: string | null
           github_url?: string
           id?: string
           instagram_url?: string
@@ -101,15 +105,20 @@ export type Database = {
           slug: string
           source?: string
           updated_at?: string
+          updated_by?: string | null
           website_url?: string
         }
         Update: {
           archived_at?: string | null
+          brand_color?: string | null
           careers_url?: string
           categories?: string[]
+          cover_url?: string | null
           created_at?: string
           description?: string
           facebook_url?: string
+          featured_reminder_for?: string | null
+          featured_until?: string | null
           github_url?: string
           id?: string
           instagram_url?: string
@@ -120,9 +129,315 @@ export type Database = {
           slug?: string
           source?: string
           updated_at?: string
+          updated_by?: string | null
           website_url?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "companies_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      company_claims: {
+        Row: {
+          company_id: string
+          created_at: string
+          id: string
+          note: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          id?: string
+          note?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          id?: string
+          note?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_claims_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_claims_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      company_featured_checkouts: {
+        Row: {
+          company_id: string
+          expires_at: string
+          id: string
+          provider: string
+        }
+        Insert: {
+          company_id: string
+          expires_at: string
+          id: string
+          provider: string
+        }
+        Update: {
+          company_id?: string
+          expires_at?: string
+          id?: string
+          provider?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_featured_checkouts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      company_featured_purchases: {
+        Row: {
+          company_id: string
+          created_at: string
+          customer_id: string | null
+          days: number
+          id: string
+          placed_at: string
+          provider: string
+          provider_modified_at: string
+          purchased_by: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          customer_id?: string | null
+          days: number
+          id: string
+          placed_at: string
+          provider: string
+          provider_modified_at: string
+          purchased_by?: string | null
+          status: string
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          customer_id?: string | null
+          days?: number
+          id?: string
+          placed_at?: string
+          provider?: string
+          provider_modified_at?: string
+          purchased_by?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_featured_purchases_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_featured_purchases_purchased_by_fkey"
+            columns: ["purchased_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      company_invitations: {
+        Row: {
+          company_id: string
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          invited_by: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          email: string
+          expires_at: string
+          id?: string
+          invited_by: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          invited_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_invitations_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_invitations_invited_by_fkey"
+            columns: ["invited_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      company_members: {
+        Row: {
+          company_id: string
+          created_at: string
+          invited_by: string | null
+          role: string
+          user_id: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          invited_by?: string | null
+          role: string
+          user_id: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          invited_by?: string | null
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_members_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_members_invited_by_fkey"
+            columns: ["invited_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      company_submissions: {
+        Row: {
+          careers_url: string
+          categories: string[]
+          company_id: string | null
+          created_at: string
+          description: string
+          github_url: string
+          id: string
+          locations: string[]
+          name: string
+          other_location: string | null
+          processed_at: string | null
+          status: string
+          submitted_by: string | null
+          submitter_email: string | null
+          suggested_categories: string[]
+          suggested_locations: string[]
+          updated_at: string
+          website_domain: string
+          website_url: string
+        }
+        Insert: {
+          careers_url?: string
+          categories: string[]
+          company_id?: string | null
+          created_at?: string
+          description: string
+          github_url?: string
+          id?: string
+          locations?: string[]
+          name: string
+          other_location?: string | null
+          processed_at?: string | null
+          status?: string
+          submitted_by?: string | null
+          submitter_email?: string | null
+          suggested_categories?: string[]
+          suggested_locations?: string[]
+          updated_at?: string
+          website_domain: string
+          website_url: string
+        }
+        Update: {
+          careers_url?: string
+          categories?: string[]
+          company_id?: string | null
+          created_at?: string
+          description?: string
+          github_url?: string
+          id?: string
+          locations?: string[]
+          name?: string
+          other_location?: string | null
+          processed_at?: string | null
+          status?: string
+          submitted_by?: string | null
+          submitter_email?: string | null
+          suggested_categories?: string[]
+          suggested_locations?: string[]
+          updated_at?: string
+          website_domain?: string
+          website_url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_submissions_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_submissions_submitted_by_fkey"
+            columns: ["submitted_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       notification_settings: {
         Row: {
@@ -162,6 +477,47 @@ export type Database = {
           },
         ]
       }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          p256dh: string
+          updated_at: string
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          p256dh: string
+          updated_at?: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          p256dh?: string
+          updated_at?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_subscriptions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       users: {
         Row: {
           avatar_url: string | null
@@ -194,7 +550,53 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      accept_company_invitation: {
+        Args: {
+          p_invitation_id: string
+          p_user_id: string
+          p_verified_email: string
+        }
+        Returns: string
+      }
+      apply_company_featured_order: {
+        Args: {
+          p_checkout_id?: string
+          p_company_id: string
+          p_customer_id?: string
+          p_days: number
+          p_modified_at: string
+          p_order_id: string
+          p_placed_at: string
+          p_provider: string
+          p_purchased_by?: string
+          p_reservation_required: boolean
+          p_status: string
+        }
+        Returns: {
+          featured_until: string
+          newly_paid: boolean
+          outcome: string
+          purchased_by: string
+        }[]
+      }
+      reserve_company_featured_checkout: {
+        Args: {
+          p_checkout_id: string
+          p_company_id: string
+          p_expires_at: string
+          p_provider: string
+          p_spot_limit: number
+        }
+        Returns: string
+      }
+      transfer_company_ownership: {
+        Args: {
+          p_company_id: string
+          p_from_user_id: string
+          p_to_user_id: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       api_key_permission: "read" | "read_write"
@@ -215,12 +617,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -244,11 +646,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -269,11 +671,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -294,11 +696,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -311,11 +713,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never) = never,
+    : never = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { AvatarStorage } from "../../services/avatars/types";
+import type { CatalogCacheService } from "../../services/catalog-cache/types";
 import type { UsersRepository } from "../../services/users/types";
 import { ValidationError } from "../errors";
 import type { UserApiKeysRevoker } from "./types";
@@ -11,6 +12,7 @@ const setup = () => {
   const calls: string[] = [];
   const users = {
     getProfile: vi.fn<UsersRepository["getProfile"]>(),
+    getVerifiedEmail: vi.fn<UsersRepository["getVerifiedEmail"]>(),
     updateProfile: vi.fn<UsersRepository["updateProfile"]>(async () => {}),
     listNotificationSettings: vi.fn<
       UsersRepository["listNotificationSettings"]
@@ -34,6 +36,11 @@ const setup = () => {
       },
     ),
   } satisfies UserApiKeysRevoker;
+  const catalogCache = {
+    expireCatalog: vi.fn<CatalogCacheService["expireCatalog"]>(async () => {
+      calls.push("expireCatalog");
+    }),
+  } satisfies CatalogCacheService;
 
   return {
     calls,
@@ -44,6 +51,7 @@ const setup = () => {
       usersRepository: users,
       avatarStorage: avatars,
       apiKeysRevoker: apiKeys,
+      catalogCacheService: catalogCache,
     }),
   };
 };
@@ -86,7 +94,12 @@ describe("users use cases", () => {
     await useCases.deleteAccountUseCase(USER_ID);
 
     expect(apiKeys.revokeAllForUser).toHaveBeenCalledWith(USER_ID);
-    expect(calls).toEqual(["removeAvatars", "revokeApiKeys", "deleteUser"]);
+    expect(calls).toEqual([
+      "removeAvatars",
+      "revokeApiKeys",
+      "deleteUser",
+      "expireCatalog",
+    ]);
   });
 
   it("still deletes the account when removing avatars fails", async () => {
@@ -96,7 +109,7 @@ describe("users use cases", () => {
 
     await useCases.deleteAccountUseCase(USER_ID);
 
-    expect(calls).toEqual(["revokeApiKeys", "deleteUser"]);
+    expect(calls).toEqual(["revokeApiKeys", "deleteUser", "expireCatalog"]);
   });
 
   it("does not delete the account when revoking its keys fails", async () => {

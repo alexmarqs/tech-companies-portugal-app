@@ -14,22 +14,29 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "openapi:export": "tsx --disable-warning=DEP0040 --conditions=react-server scripts/export-openapi.ts"
+    "openapi:export": "tsx --disable-warning=DEP0040 --conditions=react-server scripts/export-openapi.ts",
+    "payments:listen": "stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded,charge.refunded,refund.updated --forward-to http://localhost:3000/api/webhooks/stripe"
   },
   "dependencies": {
     "@hono/zod-openapi": "^1.6.3",
     "@scalar/hono-api-reference": "^0.12.13",
     "@tech-companies-portugal/core": "workspace:*",
     "@tech-companies-portugal/db": "workspace:*",
+    "@tech-companies-portugal/email": "workspace:*",
     "@tech-companies-portugal/security": "workspace:*",
     "@upstash/ratelimit": "^2.2.4",
     "@upstash/redis": "^1.41.1",
-    "hono": "^4.13.13",
-    "zod": "^4.3.6"
+    "hono": "^4.13.28",
+    "stripe": "23.4.0",
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "next": ">=16"
   },
   "devDependencies": {
     "@tech-companies-portugal/typescript": "workspace:*",
     "@types/node": "^22",
+    "next": "16.4.6",
     "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^5.0.0"

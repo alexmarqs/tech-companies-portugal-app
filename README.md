@@ -6,18 +6,24 @@ The main goal is to provide a better way to explore tech companies in Portugal.
 
 ## Features 🚀
 
-- List of tech companies in Portugal synced with the opensource [tech-companies-in-portugal](https://github.com/marmelo/tech-companies-in-portugal) repository
+- List of tech companies in Portugal grown from the open-source [tech-companies-in-portugal](https://github.com/marmelo/tech-companies-in-portugal) list and kept up by submissions
 - Fast search capabilities
 - Notifications
-- SEO friendly
-- Responsive design
+- SEO friendly, with an [`llms.txt`](https://llmstxt.org/) for AI tools
+- Responsive design, installable as an app (PWA)
 
 ## Tech stack 🧑‍💻
 
-- [Next.js 16](https://nextjs.org/) - React framework
+- [Next.js 16](https://nextjs.org/) and [React 19](https://react.dev/) - App framework
 - [Tailwind CSS](https://tailwindcss.com/) - Utility-first CSS framework
 - [TypeScript](https://www.typescriptlang.org/)
 - [Shadcn UI](https://ui.shadcn.com) - UI components
+- [Hono](https://hono.dev/) with [Zod OpenAPI](https://hono.dev/examples/zod-openapi) - Typed API: one set of Zod schemas validates requests and generates the OpenAPI spec
+- [Scalar](https://scalar.com/) - Interactive API reference
+- [openapi-fetch](https://openapi-ts.dev/openapi-fetch/) - Typed SDK, generated from the OpenAPI spec
+- [TanStack Query](https://tanstack.com/query) - Server state in the browser
+- [React Hook Form](https://react-hook-form.com/) with [Zod](https://zod.dev/) - Forms and validation
+- [Vitest](https://vitest.dev/) - Unit testing
 - [Playwright](https://playwright.dev/) - E2E testing
 - [Nuqs](https://nuqs.47ng.com) - URL query state management (client and server support + some other cool features out of the box)
 - [Plunk](https://useplunk.com/) - Email service
@@ -27,22 +33,22 @@ The main goal is to provide a better way to explore tech companies in Portugal.
 - [Upstash](https://upstash.com/) - Redis for caching, low latency storage
 - [Supabase](https://supabase.com/) - Auth, DB, Storage, Database migrations
 - [React Email](https://react.email/) - Email components
-- [PWA](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps) - Basic support for PWA
-- [LLMs.txt](https://llmstxt.org/) - Support for the proposed standard that acts as a guide for large language models (LLMs)
+- [Web Push](https://developer.mozilla.org/en-US/docs/Web/API/Push_API) - Browser notifications, with a service worker and VAPID keys
+- [Logo.dev](https://www.logo.dev/) and [sharp](https://sharp.pixelplumbing.com/) - Company logos, and the brand colour picked from each one
 - [Vercel Workflow](https://workflow-sdk.dev/) - Durable, resumable background jobs
 - [Biome](https://biomejs.dev/) / [React Doctor](https://www.react-doctor.com/) - Formatting and linting
-- [Postman](https://www.postman.com/) - API client for testing the API locally
 
 ## Project structure 🗂️
 
 Turbo monorepo:
 
 - `apps/web` - the Next.js site
-- `packages/api` - Hono API mounted at `/api`: the public `/api/v1` (API keys, OpenAPI spec, reference at `/api-reference`) and the internal `/api/internal` used by the web app (session auth, typed client)
-- `packages/core` - company domain logic: README parser, logos, import planning, cached companies accessor
+- `packages/api` - Hono API mounted at `/api`: the public `/api/v1` (API keys, OpenAPI spec, reference at `/api-reference`) and the internal `/api/internal` used by the web app (session auth, typed client). A Postman collection for v1 is in `postman/`
+- `packages/core` - company domain logic: logos, brand colours, submission planning, cached companies accessor
 - `packages/db` - Supabase clients, generated database types, migrations and typed queries
-- `packages/workflows` - durable background jobs (`sync-companies`, `weekly-digest`)
+- `packages/workflows` - durable background jobs (`process-reviews` twice a day, `daily-maintenance` every day, `weekly-digest` on Mondays)
 - `packages/email` - React Email templates and the Plunk email service
+- `packages/sdk` - typed client for the public API, generated from its OpenAPI spec
 - `packages/security` - API key generation, hashing and timing-safe comparison
 - `packages/analytics` - PostHog wrapper
 - `tooling/typescript` - shared TypeScript config
@@ -63,17 +69,23 @@ To preview email templates on port 3002:
 pnpm --filter @tech-companies-portugal/email email:dev
 ```
 
-## Adding a company manually ➕
+## Adding a company ➕
 
-Most companies come from the [tech-companies-in-portugal](https://github.com/marmelo/tech-companies-in-portugal) README via the daily sync. For a company that isn't listed there (for example, one that asked to be added by email), we use the `create-manual-company` script. For now this is the way to add companies directly, and it also serves as a fallback until companies can be managed in the app - soon available.
+The first companies came from the [tech-companies-in-portugal](https://github.com/marmelo/tech-companies-in-portugal) list. To add a company that is missing from the directory, use **Submit a company** at `/submit`. A reviewer approves the submission before it appears in the directory. Applicants can pick or suggest cities and categories, with at least one of each.
 
-```bash
-pnpm --filter @tech-companies-portugal/core script:create-manual-company
-```
+On the pending `company_submissions` row in Supabase, `suggested_locations` and `suggested_categories` show values that were new when submitted. Edit the full `locations` and `categories` arrays to accept, rename or remove values before publishing. The suggestion columns keep the original input for reference. When mapping a legacy `other_location` to an existing city, add the final city to `locations` and clear `other_location`. Set `status` to `approved` once the row has the values that should go live.
 
-Run without flags, it asks for each field. You can also pass the fields as flags (`--name`, `--website`, `--description`, `--category`, `--location`, plus optional `--careers`, `--github`, `--instagram`, `--facebook`); it then asks only for what's missing. See `--help` for all options.
+Listed companies can be claimed by their teams. Owners can invite editors by email. The link expires after seven days and requires a signed-in account with the matching verified email.
 
-The company is saved with `source = 'manual'`, so the README sync never archives or overwrites it. It writes to the database configured in `apps/web/.env.local` and shows on the site within a day.
+## Featured placements
+
+The directory has five paid Featured spots. Buyers can choose 30 or 90 days when both products are configured, and an extension uses the company’s existing spot. Public contact links default to `techcompaniesportugal@alexandremarques.io`. Set `NEXT_PUBLIC_CONTACT_EMAIL` to override the address.
+
+New Featured checkouts use Stripe Managed Payments when Stripe is configured. Set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_FEATURED_PRICE_ID`, and optionally `STRIPE_FEATURED_90_DAYS_PRICE_ID`. Use one-time, tax-inclusive EUR prices of €49.00 and €124.95. Use separate credentials and Price IDs for the sandbox and live account.
+
+Apply the Stripe Featured payment database migration before enabling Stripe Checkout. Send `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `charge.refunded`, and `refund.updated` to `/api/webhooks/stripe`. After signing in to the sandbox with `stripe login`, run `pnpm --filter @tech-companies-portugal/api payments:listen` to forward sandbox webhooks locally and use the listener's signing secret. Verify a paid checkout and both a partial and full refund in the sandbox. [Stripe Managed Payments setup](https://docs.stripe.com/payments/managed-payments/set-up)
+
+New sales are unavailable until Stripe credentials, a signing secret and a 30-day price are configured.
 
 ## Database migrations 🗄️
 

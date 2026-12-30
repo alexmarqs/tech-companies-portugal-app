@@ -9,11 +9,14 @@ import {
   revokeApiKeysForUser,
 } from "@tech-companies-portugal/db/queries";
 import { createAdminClient } from "@tech-companies-portugal/db/server";
+import { withAdapterError } from "../../lib/adapter-error";
 import type { ApiKeysRepository } from "./types";
 
+const ADAPTER = "SupabaseApiKeysRepository";
+
 export const createSupabaseApiKeysRepository = (): ApiKeysRepository => ({
-  async findActiveByHash(keyHash) {
-    try {
+  findActiveByHash: (keyHash) =>
+    withAdapterError(ADAPTER, "finding API key", async () => {
       const row = await getActiveApiKeyByHash(
         await createAdminClient(),
         keyHash,
@@ -28,49 +31,25 @@ export const createSupabaseApiKeysRepository = (): ApiKeysRepository => ({
         rateLimitPerMinute: row.rate_limit_per_minute,
         expiresAt: row.expires_at,
       };
-    } catch (error) {
-      throw new Error("[SupabaseApiKeysRepository] Error finding API key", {
-        cause: error,
-      });
-    }
-  },
+    }),
 
-  async listForUser(userId) {
-    try {
-      return await getApiKeysForUser(await createAdminClient(), userId);
-    } catch (error) {
-      throw new Error("[SupabaseApiKeysRepository] Error listing API keys", {
-        cause: error,
-      });
-    }
-  },
+  listForUser: (userId) =>
+    withAdapterError(ADAPTER, "listing API keys", async () =>
+      getApiKeysForUser(await createAdminClient(), userId),
+    ),
 
-  async countActiveForUser(userId) {
-    try {
-      return await countActiveApiKeysForUser(await createAdminClient(), userId);
-    } catch (error) {
-      throw new Error(
-        "[SupabaseApiKeysRepository] Error counting active API keys",
-        { cause: error },
-      );
-    }
-  },
+  countActiveForUser: (userId) =>
+    withAdapterError(ADAPTER, "counting active API keys", async () =>
+      countActiveApiKeysForUser(await createAdminClient(), userId),
+    ),
 
-  async markUsed(id) {
-    try {
-      await markApiKeyUsed(await createAdminClient(), id);
-    } catch (error) {
-      throw new Error(
-        "[SupabaseApiKeysRepository] Error marking API key used",
-        {
-          cause: error,
-        },
-      );
-    }
-  },
+  markUsed: (id) =>
+    withAdapterError(ADAPTER, "marking API key used", async () =>
+      markApiKeyUsed(await createAdminClient(), id),
+    ),
 
-  async insert(apiKey) {
-    try {
+  insert: (apiKey) =>
+    withAdapterError(ADAPTER, "inserting API key", async () => {
       const { id } = await insertApiKey(await createAdminClient(), {
         user_id: apiKey.userId,
         name: apiKey.name,
@@ -81,41 +60,20 @@ export const createSupabaseApiKeysRepository = (): ApiKeysRepository => ({
         expires_at: apiKey.expiresAt,
       });
       return { id };
-    } catch (error) {
-      throw new Error("[SupabaseApiKeysRepository] Error inserting API key", {
-        cause: error,
-      });
-    }
-  },
+    }),
 
-  async revoke(input) {
-    try {
-      return await revokeApiKey(await createAdminClient(), input);
-    } catch (error) {
-      throw new Error("[SupabaseApiKeysRepository] Error revoking API key", {
-        cause: error,
-      });
-    }
-  },
+  revoke: (input) =>
+    withAdapterError(ADAPTER, "revoking API key", async () =>
+      revokeApiKey(await createAdminClient(), input),
+    ),
 
-  async deleteInactive(input) {
-    try {
-      return await deleteInactiveApiKey(await createAdminClient(), input);
-    } catch (error) {
-      throw new Error("[SupabaseApiKeysRepository] Error deleting API key", {
-        cause: error,
-      });
-    }
-  },
+  deleteInactive: (input) =>
+    withAdapterError(ADAPTER, "deleting API key", async () =>
+      deleteInactiveApiKey(await createAdminClient(), input),
+    ),
 
-  async revokeAllForUser(userId) {
-    try {
-      return await revokeApiKeysForUser(await createAdminClient(), userId);
-    } catch (error) {
-      throw new Error(
-        "[SupabaseApiKeysRepository] Error revoking all API keys for user",
-        { cause: error },
-      );
-    }
-  },
+  revokeAllForUser: (userId) =>
+    withAdapterError(ADAPTER, "revoking all API keys for user", async () =>
+      revokeApiKeysForUser(await createAdminClient(), userId),
+    ),
 });

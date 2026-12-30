@@ -18,20 +18,9 @@ export const Credits = ({ onlyInternal = false }: CreditsProps) => {
       {!onlyInternal && (
         <>
           <span className="mx-1.5 text-border">|</span>
+          {/* Logo.dev's free plan asks for a visible link back. */}
           <span className="inline-block">
-            Source:{" "}
-            <a
-              href="https://github.com/marmelo/tech-companies-in-portugal"
-              target="_blank"
-              rel="noreferrer noopener"
-              className="underline underline-offset-2 hover:text-primary transition-colors"
-            >
-              marmelo/tech-companies-in-portugal
-            </a>
-          </span>
-          <span className="mx-1.5 text-border">|</span>
-          <span className="inline-block">
-            Logos:{" "}
+            Logos by{" "}
             <a
               href="https://logo.dev"
               target="_blank"

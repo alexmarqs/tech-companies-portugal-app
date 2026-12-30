@@ -1,5 +1,5 @@
 import { OpenAPIHono, createRoute } from "@hono/zod-openapi";
-import { companiesUseCases } from "../../../composition-root";
+import { getCompaniesUseCases } from "../../../composition-root";
 import { zodValidationHook } from "../../../middleware/zod-validation-hook";
 import { jsonContent } from "../../../openapi-schema-helpers";
 import { notModified, protectedErrors, withETag } from "../responses";
@@ -26,6 +26,7 @@ const listCategoriesRoute = createRoute({
 export const categoriesApp = new OpenAPIHono({
   defaultHook: zodValidationHook,
 }).openapi(listCategoriesRoute, async (c) => {
+  const companiesUseCases = await getCompaniesUseCases();
   const categories = await companiesUseCases.listCategoriesUseCase();
   return c.json(toCategoriesResponse(categories), 200);
 });

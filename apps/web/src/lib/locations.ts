@@ -24,17 +24,15 @@ export const locationPageTitle = (location: string) =>
     ? `${locationPageHeading(location)} in Portugal`
     : `${locationPageHeading(location)}, Portugal`;
 
-const remoteBlurb =
-  "Explore startups, scaleups, and global tech teams that work remotely from Portugal.";
-
-const presenceBlurb = (where: string) =>
-  `Explore startups, scaleups, and global tech teams with a presence in ${where}.`;
+/** "with a presence in Porto", or how remote companies work instead. */
+export const presenceIn = (location: string, where = location) =>
+  isRemoteLocation(location)
+    ? "that work remotely from Portugal"
+    : `with a presence in ${where}`;
 
 export const locationPageDescription = (location: string) =>
-  isRemoteLocation(location)
-    ? remoteBlurb
-    : presenceBlurb(`${location}, Portugal`);
+  `Explore startups, scaleups, and global tech teams ${presenceIn(location, `${location}, Portugal`)}.`;
 
 /** The page names the country around it already, so the intro leaves it out. */
 export const locationPageIntro = (location: string) =>
-  isRemoteLocation(location) ? remoteBlurb : presenceBlurb(location);
+  `Explore startups, scaleups, and global tech teams ${presenceIn(location)}.`;

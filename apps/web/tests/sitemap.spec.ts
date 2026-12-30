@@ -68,6 +68,9 @@ test.describe("Sitemaps", () => {
       "/about",
       "/integrations",
       "/integrations/api",
+      "/submit",
+      "/get-featured",
+      "/blog",
       "/policy",
       "/terms",
     ];

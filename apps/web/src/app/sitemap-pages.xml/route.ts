@@ -15,6 +15,9 @@ export async function GET() {
     { loc: `${APP_URL}/about` },
     { loc: `${APP_URL}/integrations` },
     { loc: `${APP_URL}/integrations/api` },
+    { loc: `${APP_URL}/submit` },
+    { loc: `${APP_URL}/get-featured` },
+    { loc: `${APP_URL}/blog` },
     { loc: `${APP_URL}/policy` },
     { loc: `${APP_URL}/terms` },
   ]);

@@ -14,6 +14,7 @@ const description = "REST API for the Tech Companies Portugal directory";
 export const metadata: Metadata = {
   title,
   description,
+  alternates: { canonical: `${APP_URL}/integrations/api` },
   openGraph: {
     ...defaultOpenGraphMetadata,
     title,

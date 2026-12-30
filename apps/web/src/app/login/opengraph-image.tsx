@@ -8,7 +8,7 @@ export const contentType = OG_CONTENT_TYPE;
 
 const title = "Sign in | Tech Companies Portugal";
 const description =
-  "Sign in to get weekly updates on new tech companies in Portugal. Access company profiles and manage your preferences.";
+  "Sign in to get updates on new tech companies in Portugal. Access company profiles and manage your preferences.";
 
 const ALL_TEXT = [
   title,

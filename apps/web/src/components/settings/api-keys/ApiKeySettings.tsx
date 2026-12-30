@@ -69,6 +69,13 @@ import {
 import { type ReactNode, type SubmitEvent, useState } from "react";
 import { toast } from "sonner";
 
+type Permission = ApiKey["permission"];
+
+const PERMISSION_LABELS: Record<Permission, string> = {
+  read: "Read only",
+  read_write: "Read and edit",
+};
+
 type Expiration = "never" | "30" | "90" | "365";
 
 const EXPIRATION_LABELS: Record<Expiration, string> = {
@@ -139,6 +146,7 @@ const CreateApiKeyDialogButton = () => {
   // AccountName) if it gains custom validation or starts editing keys.
   const [name, setName] = useState("");
   const [expiration, setExpiration] = useState<Expiration>("90");
+  const [permission, setPermission] = useState<Permission>("read");
   const [createdApiKey, setCreatedApiKey] = useState<CreatedApiKey | null>(
     null,
   );
@@ -159,6 +167,7 @@ const CreateApiKeyDialogButton = () => {
   const reset = () => {
     setName("");
     setExpiration("90");
+    setPermission("read");
     setCreatedApiKey(null);
   };
 
@@ -170,6 +179,7 @@ const CreateApiKeyDialogButton = () => {
 
     createApiKey({
       name: trimmedName,
+      permission,
       expiresInDays:
         expiration === "never" ? null : (Number(expiration) as 30 | 90 | 365),
     });
@@ -221,7 +231,7 @@ const CreateApiKeyDialogButton = () => {
             <DialogHeader>
               <DialogTitle>Create API key</DialogTitle>
               <DialogDescription>
-                Keys have read-only access to the public API and are limited to{" "}
+                Keys work with the public API and are limited to{" "}
                 {API_KEY_RATE_LIMIT_PER_MINUTE} requests per minute.
               </DialogDescription>
             </DialogHeader>
@@ -239,6 +249,33 @@ const CreateApiKeyDialogButton = () => {
                 />
                 <FieldDescription>
                   A recognizable name for the application using this key.
+                </FieldDescription>
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="api-key-permission">Access</FieldLabel>
+                <Select
+                  value={permission}
+                  onValueChange={(value) => setPermission(value as Permission)}
+                >
+                  <SelectTrigger id="api-key-permission" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      {Object.entries(PERMISSION_LABELS).map(
+                        ([value, label]) => (
+                          <SelectItem key={value} value={value}>
+                            {label}
+                          </SelectItem>
+                        ),
+                      )}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+                <FieldDescription>
+                  {permission === "read_write"
+                    ? "Can also change the listings of the companies you manage. Keep it secret."
+                    : "Can read the directory and submit companies for review."}
                 </FieldDescription>
               </Field>
               <Field>
@@ -313,6 +350,9 @@ const ApiKeyItem = ({ apiKey }: { apiKey: ApiKey }) => {
         <div className="flex flex-wrap items-center gap-2">
           <p className="truncate text-sm font-medium">{apiKey.name}</p>
           <Badge variant={isActive ? "secondary" : "outline"}>{status}</Badge>
+          {apiKey.permission === "read_write" && (
+            <Badge variant="outline">Can edit</Badge>
+          )}
         </div>
         <code className="truncate text-xs text-muted-foreground">
           {apiKey.key_prefix}…

@@ -109,7 +109,12 @@ async function uploadToStorage(
   }
 }
 
-async function fetchAndUploadLogo(company: Company): Promise<string | null> {
+/** What a logo lookup needs, and fills in. */
+type CompanyWithLogo = Pick<Company, "slug" | "websiteUrl" | "logoUrl">;
+
+async function fetchAndUploadLogo(
+  company: CompanyWithLogo,
+): Promise<string | null> {
   const imageBuffer = await fetchLogoFromLogoDev(company.websiteUrl);
   if (!imageBuffer) return null;
   return uploadToStorage(company.slug, imageBuffer);
@@ -131,7 +136,11 @@ async function processInBatches<T, R>(
   return results;
 }
 
-export async function hydrateCompaniesWithLogos<T extends Company>(
+/**
+ * Adds each company's logo, from the shared map or Logo.dev. A company
+ * Logo.dev had nothing for is asked about again after `FAILURE_RETRY_MS`.
+ */
+export async function hydrateCompaniesWithLogos<T extends CompanyWithLogo>(
   companies: T[],
 ): Promise<T[]> {
   let logoMap: LogoMap = {};
