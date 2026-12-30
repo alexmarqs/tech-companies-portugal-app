@@ -62,15 +62,24 @@ export const CompanyListingForm = ({
   options: CompanyForEditing["options"];
 }) => {
   const [values, setValues] = useState(() => toListingFormValues(company));
+  // What the form was filled from. Not `company`: a logo or cover save brings
+  // in teammates' edits, and untouched fields would then count as changed.
+  const [initial, setInitial] = useState(values);
   const [errors, setErrors] = useState<FieldErrors>({});
 
-  const changes = getListingChanges(toListingFormValues(company), values);
+  const changes = getListingChanges(initial, values);
   const hasChanges = Object.keys(changes).length > 0;
+
+  const fillFrom = (source: EditableCompany) => {
+    const next = toListingFormValues(source);
+    setInitial(next);
+    setValues(next);
+  };
 
   const { mutate: updateCompany, isPending } = useUpdateCompany({
     onSuccess: (updated) => {
       // Show what was stored (e.g. https:// added to typed URLs).
-      setValues(toListingFormValues(updated));
+      fillFrom(updated);
       toast.success("Saved — live on the site now");
     },
     onError: (error) => {
@@ -276,7 +285,7 @@ export const CompanyListingForm = ({
             variant="ghost"
             disabled={!hasChanges || isPending}
             onClick={() => {
-              setValues(toListingFormValues(company));
+              fillFrom(company);
               setErrors({});
             }}
           >

@@ -134,6 +134,24 @@ describe("company members use cases", () => {
     expect(companyCoverStorage.upload).not.toHaveBeenCalled();
   });
 
+  it("keeps a new cover link when the old file can't be removed", async () => {
+    const { companyCoverStorage, catalogCacheService, useCases } = setup();
+    companyCoverStorage.removeAllForCompany.mockRejectedValue(
+      new Error("down"),
+    );
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+
+    const updated = await useCases.updateCompanyListingUseCase(
+      OWNER_ID,
+      "acme",
+      { cover_url: "https://acme.pt/cover.png" },
+    );
+
+    expect(updated.cover_url).toBe("https://acme.pt/cover.png");
+    expect(companyCoverStorage.removeAllForCompany).toHaveBeenCalled();
+    expect(catalogCacheService.expireCatalog).toHaveBeenCalled();
+  });
+
   it("stores an uploaded logo, then the colour picked from it", async () => {
     const {
       companiesRepository,

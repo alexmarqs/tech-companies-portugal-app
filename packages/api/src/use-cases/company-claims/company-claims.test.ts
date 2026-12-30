@@ -35,17 +35,29 @@ describe("company claims use cases", () => {
     const result = await useCases.claimCompanyUseCase(OTHER_ID, "acme", {});
 
     expect(result).toEqual({ status: "approved" });
-    expect(companyMembersRepository.add).toHaveBeenCalledWith({
+    expect(companyMembersRepository.setOwner).toHaveBeenCalledWith({
       companyId: COMPANY_ID,
       userId: OTHER_ID,
-      role: "owner",
-      invitedBy: null,
     });
     expect(
       companyClaimsRepository.deletePendingForCompany,
     ).toHaveBeenCalledWith(COMPANY_ID);
     expect(catalogCacheService.expireCatalog).toHaveBeenCalled();
     expect(companyClaimsRepository.create).not.toHaveBeenCalled();
+  });
+
+  it("promotes an editor when the company lost its owner", async () => {
+    const { usersRepository, companyMembersRepository, useCases } = setup();
+    usersRepository.getVerifiedEmail.mockResolvedValue("ana@acme.pt");
+    companyMembersRepository.getRole.mockResolvedValue("editor");
+
+    await expect(
+      useCases.claimCompanyUseCase(OTHER_ID, "acme", {}),
+    ).resolves.toEqual({ status: "approved" });
+    expect(companyMembersRepository.setOwner).toHaveBeenCalledWith({
+      companyId: COMPANY_ID,
+      userId: OTHER_ID,
+    });
   });
 
   it("ignores the profile email, which the user can edit", async () => {
@@ -56,7 +68,7 @@ describe("company claims use cases", () => {
     const result = await useCases.claimCompanyUseCase(OTHER_ID, "acme", {});
 
     expect(result).toEqual({ status: "pending" });
-    expect(companyMembersRepository.add).not.toHaveBeenCalled();
+    expect(companyMembersRepository.setOwner).not.toHaveBeenCalled();
   });
 
   it("queues a user whose email is not confirmed", async () => {
@@ -66,7 +78,7 @@ describe("company claims use cases", () => {
     const result = await useCases.claimCompanyUseCase(OTHER_ID, "acme", {});
 
     expect(result).toEqual({ status: "pending" });
-    expect(companyMembersRepository.add).not.toHaveBeenCalled();
+    expect(companyMembersRepository.setOwner).not.toHaveBeenCalled();
   });
 
   it("queues a webmail user for review, with their note", async () => {
@@ -78,7 +90,7 @@ describe("company claims use cases", () => {
     });
 
     expect(result).toEqual({ status: "pending" });
-    expect(companyMembersRepository.add).not.toHaveBeenCalled();
+    expect(companyMembersRepository.setOwner).not.toHaveBeenCalled();
     expect(companyClaimsRepository.create).toHaveBeenCalledWith({
       companyId: COMPANY_ID,
       userId: OTHER_ID,
@@ -119,7 +131,7 @@ describe("company claims use cases", () => {
     await expect(
       useCases.claimCompanyUseCase(OTHER_ID, "acme", {}),
     ).resolves.toEqual({ status: "approved" });
-    expect(companyMembersRepository.add).not.toHaveBeenCalled();
+    expect(companyMembersRepository.setOwner).not.toHaveBeenCalled();
   });
 
   it("throws NotFoundError for an unlisted company", async () => {
@@ -133,7 +145,7 @@ describe("company claims use cases", () => {
   it("reports a lost race for ownership as a conflict", async () => {
     const { usersRepository, companyMembersRepository, useCases } = setup();
     usersRepository.getVerifiedEmail.mockResolvedValue("ana@acme.pt");
-    companyMembersRepository.add.mockResolvedValue("conflict");
+    companyMembersRepository.setOwner.mockResolvedValue("conflict");
 
     await expect(
       useCases.claimCompanyUseCase(OTHER_ID, "acme", {}),
@@ -176,7 +188,7 @@ describe("company claims use cases", () => {
     await expect(
       useCases.claimCompanyUseCase(OTHER_ID, "acme", {}),
     ).rejects.toBeInstanceOf(LimitReachedError);
-    expect(companyMembersRepository.add).not.toHaveBeenCalled();
+    expect(companyMembersRepository.setOwner).not.toHaveBeenCalled();
     expect(companyClaimsRepository.create).not.toHaveBeenCalled();
   });
 

@@ -86,7 +86,7 @@ export const createCompanyFakes = () => {
   const companyMembersRepository = {
     getRole: vi.fn<CompanyMembersRepository["getRole"]>(async () => null),
     hasOwner: vi.fn<CompanyMembersRepository["hasOwner"]>(async () => false),
-    add: vi.fn<CompanyMembersRepository["add"]>(async () => "added"),
+    setOwner: vi.fn<CompanyMembersRepository["setOwner"]>(async () => "set"),
     list: vi.fn<CompanyMembersRepository["list"]>(async () => []),
     listMembershipsForUser: vi.fn<
       CompanyMembersRepository["listMembershipsForUser"]

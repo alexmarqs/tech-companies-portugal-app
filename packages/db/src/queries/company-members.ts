@@ -60,24 +60,6 @@ export const hasCompanyOwner = async (
 };
 
 /**
- * Fails on a second owner (`company_members_one_owner_idx`, code 23505) and
- * on an existing membership (primary key).
- */
-export const insertCompanyMember = async (
-  supabase: DbClient,
-  row: {
-    company_id: string;
-    user_id: string;
-    role: CompanyMemberRole;
-    invited_by: string | null;
-  },
-): Promise<void> => {
-  const { error } = await supabase.from("company_members").insert(row);
-
-  if (error) throw error;
-};
-
-/**
  * Makes the user the company's owner in one statement: a new row, or their
  * editor row promoted. Fails on a second owner
  * (`company_members_one_owner_idx`, code 23505).

@@ -156,7 +156,12 @@ export const createCompanyMembersUseCases = ({
         fields.cover_url !== undefined &&
         patch.cover_url !== company.cover_url
       ) {
-        await companyCoverStorage.removeAllForCompany(company.id);
+        // The new cover is already saved: a leftover file never fails it.
+        try {
+          await companyCoverStorage.removeAllForCompany(company.id);
+        } catch (error) {
+          console.error("[company-members] old cover not removed", error);
+        }
       }
 
       await catalogCacheService.expireCatalog();

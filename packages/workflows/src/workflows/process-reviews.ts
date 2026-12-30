@@ -21,8 +21,7 @@ export async function processReviewsWorkflow(): Promise<ReviewDecisionsResult> {
     // daily run works out the colours then.
     await updateBrandColors().catch(() => 0);
   }
-  if (reviews.added.length || reviews.claimed.length) {
-    await revalidateCompaniesData();
-  }
+  // Always: a retried step doesn't report what its first attempt changed.
+  await revalidateCompaniesData();
   return reviews;
 }

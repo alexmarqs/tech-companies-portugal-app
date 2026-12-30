@@ -49,10 +49,10 @@ it("still refreshes when the colours fail", async () => {
   expect(refresh).toHaveBeenCalledTimes(1);
 });
 
-it("leaves the cache intact when no listings changed", async () => {
+it("refreshes even when nothing is reported: a retry starts over empty", async () => {
   apply.mockResolvedValueOnce({ added: [], claimed: [] });
   await processReviewsWorkflow();
-  expect(refresh).not.toHaveBeenCalled();
+  expect(refresh).toHaveBeenCalledTimes(1);
 });
 
 it("refreshes after a partial failure and reports the error", async () => {

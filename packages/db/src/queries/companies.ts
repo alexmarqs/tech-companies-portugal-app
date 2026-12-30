@@ -261,7 +261,10 @@ export const insertCompanyReturningId = async (
   return data;
 };
 
-/** Listed companies without a logo, added after `since`. */
+/**
+ * Listed companies without a logo, added after `since`. Leaves out those a
+ * member has edited: they may have removed the logo on purpose.
+ */
 export const getListedCompaniesWithoutLogo = async (
   supabase: DbClient,
   since: string,
@@ -271,6 +274,7 @@ export const getListedCompaniesWithoutLogo = async (
     .select("id, slug, website_url")
     .is("archived_at", null)
     .is("logo_url", null)
+    .is("updated_by", null)
     .gt("created_at", since)
     .order("slug");
 

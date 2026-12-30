@@ -36,6 +36,8 @@ const db = vi.hoisted(() => ({
 }));
 const admin = vi.hoisted(() => ({}) as Record<string, unknown>);
 
+vi.mock("next/cache", () => ({ revalidateTag: vi.fn() }));
+
 vi.mock("@tech-companies-portugal/db/server", () => ({
   createAdminClient: async () => admin,
   createClient: async () => ({

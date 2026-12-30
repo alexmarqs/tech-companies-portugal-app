@@ -5,7 +5,7 @@ import {
   getCompanyMembers,
   getCompanyMembershipsForUser,
   hasCompanyOwner,
-  insertCompanyMember,
+  setCompanyOwner,
   transferCompanyOwnership,
 } from "@tech-companies-portugal/db/queries";
 import { createAdminClient } from "@tech-companies-portugal/db/server";
@@ -33,16 +33,11 @@ export const createSupabaseCompanyMembersRepository =
         hasCompanyOwner(await createAdminClient(), companyId),
       ),
 
-    add: ({ companyId, userId, role, invitedBy }) =>
-      withAdapterError(ADAPTER, "adding member", async () => {
+    setOwner: (member) =>
+      withAdapterError(ADAPTER, "setting owner", async () => {
         try {
-          await insertCompanyMember(await createAdminClient(), {
-            company_id: companyId,
-            user_id: userId,
-            role,
-            invited_by: invitedBy,
-          });
-          return "added" as const;
+          await setCompanyOwner(await createAdminClient(), member);
+          return "set" as const;
         } catch (error) {
           if (isUniqueViolation(error)) return "conflict" as const;
           throw error;

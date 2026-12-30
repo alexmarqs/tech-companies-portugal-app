@@ -14,15 +14,13 @@ export type CompanyMembersRepository = {
   ) => Promise<CompanyMemberRole | null>;
   hasOwner: (companyId: string) => Promise<boolean>;
   /**
-   * `conflict` when the user is already a member, or the company already has
-   * an owner and `role` is `owner` (the database allows one).
+   * Adds the user as the owner, or promotes them from editor. `conflict` when
+   * someone else already owns the company (the database allows one owner).
    */
-  add: (member: {
+  setOwner: (member: {
     companyId: string;
     userId: string;
-    role: CompanyMemberRole;
-    invitedBy: string | null;
-  }) => Promise<"added" | "conflict">;
+  }) => Promise<"set" | "conflict">;
   /** Owner first. */
   list: (companyId: string) => Promise<CompanyMemberWithUser[]>;
   listMembershipsForUser: (userId: string) => Promise<CompanyMembership[]>;

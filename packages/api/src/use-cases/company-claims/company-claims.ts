@@ -38,8 +38,7 @@ export const createCompanyClaimsUseCases = ({
     const role = await companyMembersRepository.getRole(company.id, userId);
     if (role === "owner") return { status: "approved" };
 
-    // Editors only exist while the company has an owner, so this also covers
-    // an editor trying to claim it.
+    // An editor can claim it once the owner's account is gone.
     if (await companyMembersRepository.hasOwner(company.id)) {
       throw alreadyClaimed();
     }
@@ -67,15 +66,13 @@ export const createCompanyClaimsUseCases = ({
     const email = await usersRepository.getVerifiedEmail(userId);
 
     if (email && isEmailAtCompanyDomain(email, company.website_url)) {
-      const added = await companyMembersRepository.add({
+      const result = await companyMembersRepository.setOwner({
         companyId: company.id,
         userId,
-        role: "owner",
-        invitedBy: null,
       });
 
       // Someone else became the owner in between.
-      if (added === "conflict") throw alreadyClaimed();
+      if (result === "conflict") throw alreadyClaimed();
 
       await companyClaimsRepository.deletePendingForCompany(company.id);
       await catalogCacheService.expireCatalog();
