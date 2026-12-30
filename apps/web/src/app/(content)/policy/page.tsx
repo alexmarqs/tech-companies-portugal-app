@@ -109,8 +109,7 @@ export default function PolicyPage() {
               <li>
                 <strong className="text-foreground">Usage data</strong> — pages
                 visited, search queries, and interactions with the directory.
-                See the Analytics section for how these events are associated
-                with accounts.
+                These are not linked to your account.
               </li>
               <li>
                 <strong className="text-foreground">Technical data</strong> —
@@ -167,11 +166,9 @@ export default function PolicyPage() {
               This data helps us improve the directory experience.
             </p>
             <p>
-              PostHog is configured in &ldquo;identified-only&rdquo; mode:
-              anonymous visitors are not individually profiled. Authenticated
-              users may be associated with their activity within PostHog. No
-              sensitive personal data (passwords, payment info) is sent. For
-              more information, see the{" "}
+              PostHog stores nothing in your browser: no cookies and no local
+              storage. We do not link this data to your account or follow you
+              between visits. For more information, see the{" "}
               <a
                 href="https://posthog.com/privacy"
                 target="_blank"
@@ -195,11 +192,6 @@ export default function PolicyPage() {
               to support core functionality:
             </p>
             <ul className="list-disc pl-5 flex flex-col gap-1.5">
-              <li>
-                <strong className="text-foreground">Analytics cookies</strong> —
-                set by PostHog to distinguish unique sessions and measure usage
-                patterns
-              </li>
               <li>
                 <strong className="text-foreground">Preference storage</strong>{" "}
                 — local storage may be used to remember UI preferences such as
