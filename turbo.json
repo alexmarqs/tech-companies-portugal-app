@@ -1,6 +1,7 @@
 {
   "$schema": "https://v2-9-5.turborepo.dev/schema.json",
   "globalDependencies": ["**/.env"],
+  "globalPassThroughEnv": ["ENABLE_EXPERIMENTAL_COREPACK"],
   "ui": "stream",
   "tasks": {
     "transit": {
@@ -26,7 +27,11 @@
         "LOGOS_PUBLISHABLE_KEY",
         "NEXT_PUBLIC_VAPID_PUBLIC_KEY",
         "VAPID_PRIVATE_KEY",
-        "VAPID_SUBJECT"
+        "VAPID_SUBJECT",
+        "STRIPE_SECRET_KEY",
+        "STRIPE_WEBHOOK_SECRET",
+        "STRIPE_FEATURED_PRICE_ID",
+        "STRIPE_FEATURED_90_DAYS_PRICE_ID"
       ],
       "inputs": ["$TURBO_DEFAULT$", ".env*", "!tests/**"],
       "outputs": [
