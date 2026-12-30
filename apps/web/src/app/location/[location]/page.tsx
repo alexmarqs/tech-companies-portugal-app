@@ -14,8 +14,10 @@ import {
   generateJsonLdGraph,
 } from "@/lib/json-ld";
 import {
+  isRemoteLocation,
   locationHeadingParts,
   locationPageDescription,
+  locationPageHeading,
   locationPageIntro,
   locationPageTitle,
 } from "@/lib/locations";
@@ -42,7 +44,7 @@ export async function generateMetadata({
 
   const title = locationPageTitle(location);
   const description = locationPageDescription(location);
-  const keywords = `tech companies in ${location}, ${location} software companies, ${location} startups, tech companies portugal`;
+  const keywords = `${locationPageHeading(location).toLowerCase()}, ${location} software companies, ${location} startups, tech companies portugal`;
 
   const metadata = {
     ...defaultMetadata,
@@ -140,7 +142,11 @@ export default async function LocationPage({
 
         <div className="mb-6">
           <RelatedLinks
-            title={`By sector in ${location}`}
+            title={
+              isRemoteLocation(location)
+                ? "Remote by sector"
+                : `By sector in ${location}`
+            }
             links={categoriesHere.map((pair) => ({
               href: categoryLocationPath(pair.category, location),
               label: normalizeText(pair.category),

@@ -1,5 +1,5 @@
 import { normalizeText } from "@tech-companies-portugal/core";
-import { isRemoteLocation } from "./locations";
+import { isRemoteLocation, presenceIn } from "./locations";
 import type { HeadingParts } from "./types";
 
 /**
@@ -19,10 +19,7 @@ type Listed = { categories: string[] | string; locations: string[] };
 const categoriesOf = ({ categories }: Listed) =>
   Array.isArray(categories) ? categories : [categories];
 
-/**
- * Every category-in-a-city pair with enough companies, biggest first. "Remote"
- * is left out: it is not a place people search a sector in.
- */
+/** Every category-in-a-city pair with enough companies, biggest first. */
 export const getCategoryLocations = (
   companies: Listed[],
 ): CategoryLocation[] => {
@@ -30,7 +27,6 @@ export const getCategoryLocations = (
 
   for (const company of companies) {
     for (const location of company.locations) {
-      if (isRemoteLocation(location)) continue;
       for (const category of categoriesOf(company)) {
         const key = `${location}\u0000${category}`;
         const entry = counts.get(key) ?? { category, location, count: 0 };
@@ -67,13 +63,15 @@ export const categoryLocationPath = (category: string, location: string) =>
 const tail = (name: string) =>
   /tech/i.test(name) ? "Companies" : "Tech Companies";
 
-/** "FinTech Companies in Porto", with the category tinted. */
+/** "FinTech Companies in Porto" or "Remote FinTech Companies", tinted. */
 export const categoryLocationHeadingParts = (
   category: string,
   location: string,
 ): HeadingParts => {
   const name = normalizeText(category);
-  return { lead: "", name, trail: `${tail(name)} in ${location}` };
+  return isRemoteLocation(location)
+    ? { lead: "Remote", name, trail: tail(name) }
+    : { lead: "", name, trail: `${tail(name)} in ${location}` };
 };
 
 export const categoryLocationPageTitle = (
@@ -81,7 +79,9 @@ export const categoryLocationPageTitle = (
   location: string,
 ) => {
   const name = normalizeText(category);
-  return `${name} ${tail(name)} in ${location}, Portugal`;
+  return isRemoteLocation(location)
+    ? `Remote ${name} ${tail(name)} in Portugal`
+    : `${name} ${tail(name)} in ${location}, Portugal`;
 };
 
 export const categoryLocationPageDescription = (
@@ -89,4 +89,4 @@ export const categoryLocationPageDescription = (
   location: string,
   count: number,
 ) =>
-  `${count} ${normalizeText(category)} tech companies with a presence in ${location}, Portugal: startups, scaleups and global teams, with links to their careers pages.`;
+  `${count} ${normalizeText(category)} tech companies ${presenceIn(location, `${location}, Portugal`)}: startups, scaleups and global teams, with links to their careers pages.`;

@@ -1,3 +1,4 @@
+import { locationPageDescription } from "@/lib/locations";
 import { APP_URL } from "@/lib/metadata";
 import { getParsedCompaniesData } from "@tech-companies-portugal/core/server";
 
@@ -28,7 +29,7 @@ export async function GET() {
   const locationsData = availableLocations.map((location) => {
     return {
       name: location,
-      description: `Discover tech companies in ${location}.`,
+      description: locationPageDescription(location),
       url: `${APP_URL}/location/${location}`,
     };
   });

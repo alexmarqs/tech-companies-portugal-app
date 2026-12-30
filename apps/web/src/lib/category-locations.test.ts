@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   categoryLocationHeadingParts,
+  categoryLocationPageDescription,
   categoryLocationPageTitle,
   categoryLocationPath,
   filterByCategoryLocation,
@@ -28,12 +29,14 @@ describe("getCategoryLocations", () => {
     ]);
   });
 
-  it("never pairs a category with Remote", () => {
+  it("pairs a category with Remote like any city", () => {
     const companies = Array.from({ length: 3 }, () =>
       company(["Gaming 🎮"], ["Remote"]),
     );
 
-    expect(getCategoryLocations(companies)).toEqual([]);
+    expect(getCategoryLocations(companies)).toEqual([
+      { category: "Gaming 🎮", location: "Remote", count: 3 },
+    ]);
   });
 });
 
@@ -47,6 +50,20 @@ describe("category-location copy", () => {
       name: "Gaming",
       trail: "Tech Companies in Braga",
     });
+  });
+
+  it("never says in Remote", () => {
+    expect(categoryLocationPageTitle("FinTech 💰", "Remote")).toBe(
+      "Remote FinTech Companies in Portugal",
+    );
+    expect(categoryLocationHeadingParts("Gaming 🎮", "Remote")).toEqual({
+      lead: "Remote",
+      name: "Gaming",
+      trail: "Tech Companies",
+    });
+    expect(categoryLocationPageDescription("FinTech 💰", "Remote", 22)).toBe(
+      "22 FinTech tech companies that work remotely from Portugal: startups, scaleups and global teams, with links to their careers pages.",
+    );
   });
 
   it("encodes both parts of the path", () => {

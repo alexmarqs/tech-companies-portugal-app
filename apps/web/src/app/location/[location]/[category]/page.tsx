@@ -18,6 +18,7 @@ import {
   generateItemListJsonLd,
   generateJsonLdGraph,
 } from "@/lib/json-ld";
+import { isRemoteLocation, presenceIn } from "@/lib/locations";
 import {
   APP_URL,
   defaultMetadata,
@@ -101,6 +102,7 @@ export default async function CategoryLocationPage({
 
   const { category, location, companies, all } = page;
   const name = normalizeText(category);
+  const isRemote = isRemoteLocation(location);
   const title = categoryLocationPageTitle(category, location);
   const locationUrl = `/location/${encodeURIComponent(location)}`;
   const categoryUrl = `/category/${encodeURIComponent(category)}`;
@@ -148,14 +150,16 @@ export default async function CategoryLocationPage({
           />
 
           <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-            {name} startups, scaleups and global teams with a presence in{" "}
-            {location}. See also{" "}
+            {name} startups, scaleups and global teams {presenceIn(location)}.
+            See also{" "}
             <a href={categoryUrl} className="text-primary hover:underline">
               all {name} companies in Portugal
             </a>{" "}
             or{" "}
             <a href={locationUrl} className="text-primary hover:underline">
-              every tech company in {location}
+              {isRemote
+                ? "every remote tech company"
+                : `every tech company in ${location}`}
             </a>
             .
           </p>
@@ -168,7 +172,7 @@ export default async function CategoryLocationPage({
 
           <div className="mt-6 flex flex-col gap-6">
             <RelatedLinks
-              title={`More in ${location}`}
+              title={isRemote ? "More remote companies" : `More in ${location}`}
               links={otherCategoriesHere.map((pair) => ({
                 href: categoryLocationPath(pair.category, location),
                 label: normalizeText(pair.category),

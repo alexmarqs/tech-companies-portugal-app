@@ -97,7 +97,7 @@ export default async function CategoryPage({
     company.categories.includes(category),
   );
 
-  const citiesForCategory = getCategoryLocations(companies).filter(
+  const locationsForCategory = getCategoryLocations(companies).filter(
     (pair) => pair.category === category,
   );
 
@@ -145,8 +145,8 @@ export default async function CategoryPage({
 
         <div className="mb-6">
           <RelatedLinks
-            title="By city"
-            links={citiesForCategory.map((pair) => ({
+            title="By location"
+            links={locationsForCategory.map((pair) => ({
               href: categoryLocationPath(category, pair.location),
               label: pair.location,
               count: pair.count,
