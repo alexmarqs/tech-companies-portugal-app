@@ -1,8 +1,7 @@
-import { hashApiKey } from "@tech-companies-portugal/security";
 import { beforeEach, expect, it, vi } from "vitest";
 import { app } from "../app";
 
-const EDIT_KEY = `tcp_live_${"e".repeat(43)}`;
+const ORIGIN = "https://techcompaniesportugal.fyi";
 const USER_ID = "22222222-2222-4222-8222-222222222222";
 const COMPANY_ID = "33333333-3333-4333-8333-333333333333";
 const COVER_URL = `https://storage.test/company-covers/${COMPANY_ID}/cover.png`;
@@ -28,6 +27,7 @@ const company = {
   updated_at: "2026-12-01T00:00:00.000Z",
 };
 
+const session = vi.hoisted(() => ({ userId: null as string | null }));
 const db = vi.hoisted(() => ({
   getCompanyMemberRole: vi.fn(),
   getListedCompanyBySlug: vi.fn(),
@@ -42,35 +42,30 @@ vi.mock("@tech-companies-portugal/core/server", () => ({
 }));
 vi.mock("@tech-companies-portugal/db/server", () => ({
   createAdminClient: async () => ({}),
+  createClient: async () => ({
+    auth: {
+      getClaims: async () => ({
+        data: session.userId ? { claims: { sub: session.userId } } : null,
+        error: null,
+      }),
+    },
+  }),
 }));
-vi.mock("@tech-companies-portugal/db/queries", () => ({
-  ...db,
-  getActiveApiKeyByHash: async (_client: unknown, keyHash: string) =>
-    keyHash === hashApiKey(EDIT_KEY)
-      ? {
-          id: "11111111-1111-4111-8111-111111111111",
-          user_id: USER_ID,
-          key_prefix: "tcp_live_test",
-          permission: "read_write",
-          rate_limit_per_minute: 60,
-          expires_at: null,
-        }
-      : null,
-  markApiKeyUsed: async () => {},
-}));
+vi.mock("@tech-companies-portugal/db/queries", () => ({ ...db }));
 
 const upload = (bytes: Uint8Array<ArrayBuffer>) => {
   const form = new FormData();
   form.set("file", new File([bytes], "cover.png", { type: "image/png" }));
-  return app.request("/api/v1/companies/acme/cover", {
+  return app.request(`${ORIGIN}/api/internal/companies/acme/cover`, {
     method: "PUT",
-    headers: { Authorization: `Bearer ${EDIT_KEY}` },
+    headers: { Origin: ORIGIN },
     body: form,
   });
 };
 
 beforeEach(() => {
   vi.clearAllMocks();
+  session.userId = USER_ID;
   db.getListedCompanyBySlug.mockResolvedValue(company);
   db.getCompanyMemberRole.mockResolvedValue("editor");
   db.uploadCompanyCoverFile.mockResolvedValue(COVER_URL);
@@ -84,7 +79,7 @@ it("stores a member's upload and returns the company with its cover", async () =
   const response = await upload(PNG);
 
   expect(response.status).toBe(200);
-  expect((await response.json()).data.coverUrl).toBe(COVER_URL);
+  expect((await response.json()).coverUrl).toBe(COVER_URL);
   expect(db.uploadCompanyCoverFile).toHaveBeenCalledWith({}, COMPANY_ID, {
     image: PNG,
     contentType: "image/png",
@@ -96,6 +91,13 @@ it("stores a member's upload and returns the company with its cover", async () =
   expect(db.removeCompanyCoverFiles).toHaveBeenCalledWith({}, COMPANY_ID, {
     keepUrl: COVER_URL,
   });
+});
+
+it("refuses a visitor who is not signed in", async () => {
+  session.userId = null;
+
+  expect((await upload(PNG)).status).toBe(401);
+  expect(db.uploadCompanyCoverFile).not.toHaveBeenCalled();
 });
 
 it("refuses someone who is not a member", async () => {

@@ -1,4 +1,17 @@
-import { expect, test } from "@playwright/test";
+import { type Page, expect, test } from "@playwright/test";
+
+// `scroll-mt-24` on the directory section keeps it clear of the navbar.
+const DIRECTORY_SCROLL_OFFSET = 96;
+
+/** Changing a filter or page scrolls back to the filters and results. */
+const expectScrolledToDirectory = (page: Page) =>
+  expect
+    .poll(() =>
+      page
+        .locator("#directory")
+        .evaluate((element) => Math.round(element.getBoundingClientRect().top)),
+    )
+    .toBe(DIRECTORY_SCROLL_OFFSET);
 
 test.describe("Homepage e2e tests", () => {
   test.beforeEach(async ({ page }) => {
@@ -54,7 +67,7 @@ test.describe("Homepage e2e tests", () => {
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await lastPageButton.click();
     await expect(lastPageButton).toHaveAttribute("aria-current", "page");
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await expectScrolledToDirectory(page);
   });
 
   test("Check if footer sections are visible", async ({ page }) => {
@@ -133,7 +146,7 @@ test.describe("Homepage e2e tests", () => {
     expect(categoryName).toBeTruthy();
     await categoryOption.click();
     await expect(category).toContainText(categoryName as string);
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await expectScrolledToDirectory(page);
     await expect(resultsCount).not.toContainText(unfilteredTotal as string);
     await expect(
       page.getByRole("button", { name: "Clear all filters" }),
@@ -150,7 +163,7 @@ test.describe("Homepage e2e tests", () => {
     expect(locationName).toBeTruthy();
     await locationOption.click();
     await expect(location).toContainText(locationName as string);
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await expectScrolledToDirectory(page);
     await expect(resultsCount).not.toContainText(unfilteredTotal as string);
   });
 });

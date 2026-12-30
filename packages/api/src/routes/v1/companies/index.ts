@@ -13,8 +13,6 @@ import {
   jsonBody,
   jsonContent,
 } from "../../../openapi-schema-helpers";
-import { UploadImageFormSchema } from "../../company-fields";
-import { imageBodyLimit } from "../../image-upload";
 import {
   notModified,
   protectedErrors,
@@ -91,8 +89,7 @@ const updateCompanyRoute = createRoute({
     "",
     "The name and slug cannot be changed, and `websiteUrl` must stay on the",
     'same domain. For URL fields, `""` clears the link. `coverUrl` takes a',
-    "link to an image hosted elsewhere; to upload a file instead, use",
-    "`PUT /companies/{slug}/cover`.",
+    "link to an image hosted elsewhere.",
   ].join("\n"),
   tags: ["Companies"],
   request: {
@@ -101,31 +98,6 @@ const updateCompanyRoute = createRoute({
   },
   responses: {
     200: jsonContent(CompanyResponseSchema, "The updated company"),
-    ...memberErrors,
-  },
-});
-
-const uploadCompanyCoverRoute = createRoute({
-  method: "put",
-  path: "/{slug}/cover",
-  operationId: "uploadCompanyCover",
-  middleware: [withRequireWritePermission, imageBodyLimit] as const,
-  summary: "Upload a cover image",
-  description: [
-    "Uploads the header image of the page of a company the API key's user",
-    "is a member of, replacing the current one: JPEG, PNG or WebP, up to",
-    '2 MB. Needs a key created with edit access. To remove the cover, `PATCH` the company with `coverUrl: ""`.',
-  ].join("\n"),
-  tags: ["Companies"],
-  request: {
-    params: CompanyParamsSchema,
-    body: {
-      required: true,
-      content: { "multipart/form-data": { schema: UploadImageFormSchema } },
-    },
-  },
-  responses: {
-    200: jsonContent(CompanyResponseSchema, "The company with its new cover"),
     ...memberErrors,
   },
 });
@@ -163,19 +135,6 @@ export const companiesApp = new OpenAPIHono<ApiKeyEnv>({
         facebook_url: body.facebookUrl,
         categories: body.categories,
         locations: body.locations,
-      },
-    );
-    return c.json(toUpdatedCompanyResponse(updated), 200);
-  })
-  .openapi(uploadCompanyCoverRoute, async (c) => {
-    const { file } = c.req.valid("form");
-    const companyMembersUseCases = await getCompanyMembersUseCases();
-    const updated = await companyMembersUseCases.uploadCompanyCoverUseCase(
-      c.get("apiKey").userId,
-      c.req.valid("param").slug,
-      {
-        image: new Uint8Array(await file.arrayBuffer()),
-        contentType: file.type,
       },
     );
     return c.json(toUpdatedCompanyResponse(updated), 200);

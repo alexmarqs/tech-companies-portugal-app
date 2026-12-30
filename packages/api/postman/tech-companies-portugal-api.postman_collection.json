@@ -210,26 +210,6 @@
           }
         },
         {
-          "name": "Upload a cover image",
-          "request": {
-            "method": "PUT",
-            "header": [],
-            "body": {
-              "mode": "formdata",
-              "formdata": [
-                {
-                  "key": "file",
-                  "type": "file",
-                  "src": [],
-                  "description": "JPEG, PNG or WebP, up to 2 MB."
-                }
-              ]
-            },
-            "url": "{{baseUrl}}/companies/{{companySlug}}/cover",
-            "description": "Multipart upload of the company page's header image (choose a file for `file`). Replaces the current cover. Needs a key created with \"Read and edit\" access."
-          }
-        },
-        {
           "name": "Remove the cover",
           "request": {
             "method": "PATCH",

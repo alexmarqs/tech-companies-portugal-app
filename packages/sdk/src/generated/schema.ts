@@ -47,32 +47,9 @@ export interface paths {
      *
      *     The name and slug cannot be changed, and `websiteUrl` must stay on the
      *     same domain. For URL fields, `""` clears the link. `coverUrl` takes a
-     *     link to an image hosted elsewhere; to upload a file instead, use
-     *     `PUT /companies/{slug}/cover`.
+     *     link to an image hosted elsewhere.
      */
     patch: operations["updateCompany"];
-    trace?: never;
-  };
-  "/companies/{slug}/cover": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    /**
-     * Upload a cover image
-     * @description Uploads the header image of the page of a company the API key's user
-     *     is a member of, replacing the current one: JPEG, PNG or WebP, up to
-     *     2 MB. Needs a key created with edit access. To remove the cover, `PATCH` the company with `coverUrl: ""`.
-     */
-    put: operations["uploadCompanyCover"];
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
     trace?: never;
   };
   "/categories": {
@@ -485,101 +462,6 @@ export interface operations {
     };
     responses: {
       /** @description The updated company */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["CompanyResponse"];
-        };
-      };
-      /** @description Invalid request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Error"];
-        };
-      };
-      /** @description Invalid or missing API key */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Error"];
-        };
-      };
-      /** @description The API key is read-only, or its user is not a member of this company */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Error"];
-        };
-      };
-      /** @description Company not found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Error"];
-        };
-      };
-      /** @description Rate limit exceeded */
-      429: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Error"];
-        };
-      };
-      /** @description Unexpected server error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Error"];
-        };
-      };
-      /** @description Service temporarily unavailable */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Error"];
-        };
-      };
-    };
-  };
-  uploadCompanyCover: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        slug: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "multipart/form-data": {
-          /**
-           * Format: binary
-           * @description JPEG, PNG or WebP, up to 2 MB.
-           */
-          file: string;
-        };
-      };
-    };
-    responses: {
-      /** @description The company with its new cover */
       200: {
         headers: {
           [name: string]: unknown;

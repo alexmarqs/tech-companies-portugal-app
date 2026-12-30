@@ -126,7 +126,13 @@ export default function AboutPage() {
               Have an idea? Tell me.
             </p>
             <p>
-              The site is free to use. If you&apos;d like to support it, you can{" "}
+              The site is free to use, and managing your company here is free
+              too. Teams that claim their page get their own dashboard, where
+              they can edit the details, change the logo and cover, and invite
+              teammates.
+            </p>
+            <p>
+              If you&apos;d like to support the project, you can{" "}
               <a
                 href="https://github.com/sponsors/alexmarqs"
                 target="_blank"
@@ -135,9 +141,9 @@ export default function AboutPage() {
               >
                 sponsor it on GitHub
               </a>
-              , or{" "}
+              . And if you want more people to see your company, you can{" "}
               <Link href="/get-featured" className={linkClass}>
-                get your company featured
+                get it featured
               </Link>
               .
             </p>
