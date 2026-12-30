@@ -14,6 +14,7 @@ import {
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { useClaimCompany, useGetUserCompanies } from "@/hooks/company-members";
+import type { CompanyMemberRole } from "@/lib/api/companies";
 import { isLimitReached } from "@/lib/api/internal-client";
 import { companyEditorHref } from "@/lib/company-members";
 import { useSession } from "@/lib/contexts/SessionContext";
@@ -40,37 +41,38 @@ export type CompanyRelation =
 export const useCompanyRelation = (
   slug: string,
   isClaimed: boolean,
-): { relation: CompanyRelation; isAuthenticated: boolean } => {
+): {
+  relation: CompanyRelation;
+  /** Null for non-members, and while loading. */
+  role: CompanyMemberRole | null;
+  /** Editors can have one too, on a company that lost its owner. */
+  hasPendingClaim: boolean;
+  isAuthenticated: boolean;
+} => {
   const { isAuthenticated, isLoading: isSessionLoading } = useSession();
+
   const { data: userCompanies } = useGetUserCompanies({
     enabled: isAuthenticated,
   });
 
-  if (isSessionLoading || (isAuthenticated && !userCompanies)) {
-    return { relation: "loading", isAuthenticated };
-  }
+  const role =
+    userCompanies?.memberships.find(
+      (membership) => membership.company.slug === slug,
+    )?.role ?? null;
+  const hasPendingClaim = !!userCompanies?.claims.some(
+    (claim) => claim.company.slug === slug && claim.status === "pending",
+  );
 
-  if (userCompanies) {
-    if (
-      userCompanies.memberships.some(
-        (membership) => membership.company.slug === slug,
-      )
-    ) {
-      return { relation: "member", isAuthenticated };
+  const getRelation = (): CompanyRelation => {
+    if (isSessionLoading || (isAuthenticated && !userCompanies)) {
+      return "loading";
     }
-    if (
-      userCompanies.claims.some(
-        (claim) => claim.company.slug === slug && claim.status === "pending",
-      )
-    ) {
-      return { relation: "pending-claim", isAuthenticated };
-    }
-  }
-
-  return {
-    relation: isClaimed ? "claimed-by-others" : "claimable",
-    isAuthenticated,
+    if (role) return "member";
+    if (hasPendingClaim) return "pending-claim";
+    return isClaimed ? "claimed-by-others" : "claimable";
   };
+
+  return { relation: getRelation(), role, hasPendingClaim, isAuthenticated };
 };
 
 /**
@@ -187,7 +189,8 @@ export const ClaimCompanyDialog = ({
                 Claim {name}
               </DialogTitle>
               <DialogDescription>
-                Once approved, you can manage this listing in your settings.
+                Once approved, you can edit this page and invite your team, and
+                it gets a Verified badge.
               </DialogDescription>
             </DialogHeader>
             <Field>

@@ -14,11 +14,16 @@ import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useGetUserCompanies } from "@/hooks/company-members";
 import { useMutateDeleteUser } from "@/hooks/users";
+import type { UserCompanyMembership } from "@/lib/api/users";
+import { companyEditorHref } from "@/lib/company-members";
 import { unsubscribeThisBrowserFromPush } from "@/lib/push/browser";
+import { CompanyEditorTab } from "@/lib/search-params";
 import { useQueryClient } from "@tanstack/react-query";
 import { createClient } from "@tech-companies-portugal/db/client";
 import { Loader2 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -31,6 +36,10 @@ export const DeleteAccount = () => {
   const [isPendingRedirect, startTransition] = useTransition();
   const supabase = createClient();
   const queryClient = useQueryClient();
+  const { data: userCompanies } = useGetUserCompanies();
+  const owned = (userCompanies?.memberships ?? []).filter(
+    ({ role }) => role === "owner",
+  );
 
   const deleteUserMutation = useMutateDeleteUser({
     onSuccess: async () => {
@@ -72,6 +81,8 @@ export const DeleteAccount = () => {
             </AlertDialogDescription>
           </AlertDialogHeader>
 
+          {owned.length > 0 && <OwnedCompaniesWarning owned={owned} />}
+
           <div className="flex flex-col gap-2 mt-2">
             <Label htmlFor="confirmation">
               Type <span className="font-bold">{CONFIRMATION_TEXT}</span> to
@@ -103,3 +114,37 @@ export const DeleteAccount = () => {
     </Container>
   );
 };
+
+/** What happens to each company they own; it never blocks the deletion. */
+const OwnedCompaniesWarning = ({
+  owned,
+}: {
+  owned: UserCompanyMembership[];
+}) => (
+  <div className="space-y-2 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm">
+    <p className="font-medium">
+      {owned.length === 1 ? "You own a company" : "You own companies"}
+    </p>
+    <ul className="space-y-2 text-muted-foreground">
+      {owned.map(({ company, memberCount }) => (
+        <li key={company.slug}>
+          <span className="font-medium text-foreground">{company.name}</span>{" "}
+          {memberCount > 1 ? (
+            <>
+              will have no owner to manage its team.{" "}
+              <Link
+                href={companyEditorHref(company.slug, CompanyEditorTab.TEAM)}
+                className="font-medium text-foreground underline underline-offset-4"
+              >
+                Make an editor the owner
+              </Link>{" "}
+              first.
+            </>
+          ) : (
+            "will become unclaimed, so anyone can claim it."
+          )}
+        </li>
+      ))}
+    </ul>
+  </div>
+);

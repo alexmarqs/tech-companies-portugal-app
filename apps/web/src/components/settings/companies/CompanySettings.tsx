@@ -71,8 +71,16 @@ export const CompanySettings = () => {
   }
 
   const memberships = userCompanies?.memberships ?? [];
-  const claims = (userCompanies?.claims ?? []).filter(
+  const pendingClaims = (userCompanies?.claims ?? []).filter(
     (claim) => claim.status === "pending",
+  );
+  const memberSlugs = new Set(memberships.map(({ company }) => company.slug));
+  const claimedSlugs = new Set(
+    pendingClaims.map(({ company }) => company.slug),
+  );
+  // An editor's claim shows on their company's row instead of listing it twice.
+  const claims = pendingClaims.filter(
+    ({ company }) => !memberSlugs.has(company.slug),
   );
 
   return (
@@ -109,6 +117,7 @@ export const CompanySettings = () => {
               <MembershipItem
                 key={membership.company.slug}
                 membership={membership}
+                hasPendingClaim={claimedSlugs.has(membership.company.slug)}
               />
             ))}
           </ul>
@@ -195,8 +204,10 @@ const Section = ({
 
 const MembershipItem = ({
   membership: { company, role, joinedAt, memberCount },
+  hasPendingClaim,
 }: {
   membership: UserCompanyMembership;
+  hasPendingClaim: boolean;
 }) => (
   <li className="flex items-center justify-between gap-4 p-4">
     <div className="flex min-w-0 items-center gap-3">
@@ -212,6 +223,9 @@ const MembershipItem = ({
           <Badge variant={role === "owner" ? "secondary" : "outline"}>
             {ROLE_LABELS[role]}
           </Badge>
+          {hasPendingClaim && (
+            <StatusBadge tone="pending">Ownership under review</StatusBadge>
+          )}
         </div>
         <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1 whitespace-nowrap">

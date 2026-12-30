@@ -92,7 +92,9 @@ export const FeatureCompanyButtonSkeleton = () => (
 /**
  * One quiet line at the foot of an unclaimed company's card. The page already
  * knows nobody owns the company, so the line renders at once (no jump) and
- * only steps aside for the few visitors who are members or already claimed.
+ * only steps aside for its owner and people who already claimed it. Editors
+ * see it when the owner's account is gone: without an owner, nobody can manage
+ * the team.
  */
 export const ClaimCompanyStrip = ({
   slug,
@@ -103,11 +105,14 @@ export const ClaimCompanyStrip = ({
   name: string;
   isClaimed: boolean;
 }) => {
-  const { relation, isAuthenticated } = useCompanyRelation(slug, isClaimed);
+  const { role, hasPendingClaim, isAuthenticated } = useCompanyRelation(
+    slug,
+    isClaimed,
+  );
 
-  if (isClaimed || relation === "member" || relation === "pending-claim") {
-    return null;
-  }
+  if (isClaimed || role === "owner" || hasPendingClaim) return null;
+
+  const isEditor = role === "editor";
 
   return (
     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-border/60 pt-4 text-sm text-muted-foreground">
@@ -115,7 +120,7 @@ export const ClaimCompanyStrip = ({
         aria-hidden="true"
         className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
       />
-      <span>Work at {name}?</span>
+      <span>{isEditor ? `${name} has no owner.` : `Work at ${name}?`}</span>
       <ClaimCompanyDialog
         slug={slug}
         name={name}
@@ -125,7 +130,7 @@ export const ClaimCompanyStrip = ({
             type="button"
             className="group inline-flex items-center gap-1 rounded-sm font-medium text-emerald-700 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 dark:text-emerald-400"
           >
-            Claim this page, it&apos;s free
+            {isEditor ? "Become the owner" : "Claim and edit this page"}
             <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
           </button>
         }
