@@ -6,7 +6,7 @@ The main goal is to provide a better way to explore tech companies in Portugal.
 
 ## Features 🚀
 
-- List of tech companies in Portugal grown from the open-source [tech-companies-in-portugal](https://github.com/marmelo/tech-companies-in-portugal) list and kept up by submissions
+- List of tech companies in Portugal grown from the open-source [tech-companies-in-portugal](https://github.com/marmelo/tech-companies-in-portugal) list and kept up by submissions at [`/submit`](https://techcompaniesportugal.fyi/submit)
 - Fast search capabilities
 - Notifications
 - SEO friendly, with an [`llms.txt`](https://llmstxt.org/) for AI tools
@@ -68,24 +68,6 @@ To preview email templates on port 3002:
 ```bash
 pnpm --filter @tech-companies-portugal/email email:dev
 ```
-
-## Adding a company ➕
-
-The first companies came from the [tech-companies-in-portugal](https://github.com/marmelo/tech-companies-in-portugal) list. To add a company that is missing from the directory, use **Submit a company** at `/submit`. A reviewer approves the submission before it appears in the directory. Applicants can pick or suggest cities and categories, with at least one of each.
-
-On the pending `company_submissions` row in Supabase, `suggested_locations` and `suggested_categories` show values that were new when submitted. Edit the full `locations` and `categories` arrays to accept, rename or remove values before publishing. The suggestion columns keep the original input for reference. When mapping a legacy `other_location` to an existing city, add the final city to `locations` and clear `other_location`. Set `status` to `approved` once the row has the values that should go live.
-
-Listed companies can be claimed by their teams. Owners can invite editors by email. The link expires after seven days and requires a signed-in account with the matching verified email.
-
-## Featured placements
-
-The directory has five paid Featured spots. Buyers can choose 30 or 90 days when both products are configured, and an extension uses the company’s existing spot. Public contact links default to `techcompaniesportugal@alexandremarques.io`. Set `NEXT_PUBLIC_CONTACT_EMAIL` to override the address.
-
-New Featured checkouts use Stripe Managed Payments when Stripe is configured. Set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_FEATURED_PRICE_ID`, and optionally `STRIPE_FEATURED_90_DAYS_PRICE_ID`. Use one-time, tax-inclusive EUR prices of €49.00 and €124.95. Use separate credentials and Price IDs for the sandbox and live account.
-
-Apply the Stripe Featured payment database migration before enabling Stripe Checkout. Send `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `charge.refunded`, and `refund.updated` to `/api/webhooks/stripe`. After signing in to the sandbox with `stripe login`, run `pnpm --filter @tech-companies-portugal/api payments:listen` to forward sandbox webhooks locally and use the listener's signing secret. Verify a paid checkout and both a partial and full refund in the sandbox. [Stripe Managed Payments setup](https://docs.stripe.com/payments/managed-payments/set-up)
-
-New sales are unavailable until Stripe credentials, a signing secret and a 30-day price are configured.
 
 ## Database migrations 🗄️
 
