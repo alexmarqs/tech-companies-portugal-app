@@ -36,7 +36,7 @@ type OptimisticContext = {
 
 type OptimisticMutationOptions = Pick<
   UseMutationOptions<unknown, Error, void, OptimisticContext>,
-  "networkMode" | "onMutate" | "onError" | "onSettled"
+  "onMutate" | "onError" | "onSettled"
 >;
 
 const readPushState = async (isAuthenticated: boolean): Promise<PushState> => {
@@ -88,8 +88,6 @@ export const usePushNotifications = () => {
   const optimistic = (
     outcome: Partial<PushState>,
   ): OptimisticMutationOptions => ({
-    // offline, fail and go back; the default would pause and look done
-    networkMode: "always",
     onMutate: async () => {
       await queryClient.cancelQueries({ queryKey });
       const previous = queryClient.getQueryData<PushState>(queryKey);
