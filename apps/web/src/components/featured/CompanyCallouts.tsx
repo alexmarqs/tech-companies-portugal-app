@@ -31,9 +31,11 @@ export const FeatureCompanyButton = ({
   name: string;
   featuredUntil: string | null;
 }) => {
-  const { data: status, isError } = useGetFeaturedStatus(slug, {
-    enabled: false,
-  });
+  const {
+    data: status,
+    isError,
+    refetch,
+  } = useGetFeaturedStatus(slug, { enabled: false });
   const prefetchStatus = usePrefetchFeaturedStatus(slug);
   const paidUntil = status ? status.paidUntil : featuredUntil;
 
@@ -44,7 +46,7 @@ export const FeatureCompanyButton = ({
       status={status}
       featuredUntil={featuredUntil}
       onOpenChange={(open) => open && prefetchStatus()}
-      onRetry={isError ? prefetchStatus : undefined}
+      onRetry={isError ? () => refetch() : undefined}
       trigger={
         <Button
           size="sm"
