@@ -10,21 +10,21 @@ export function DirectoryActions() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center gap-3 sm:flex-row">
-        <Button
-          size="lg"
-          className="w-full rounded-full px-6 sm:w-auto"
-          asChild
-        >
+      <div className="flex flex-wrap items-center gap-3">
+        <Button size="lg" className="rounded-full px-3.5 sm:px-6" asChild>
           <Link href="/login">
             Join the community
-            <ArrowRight data-icon="inline-end" aria-hidden="true" />
+            <ArrowRight
+              data-icon="inline-end"
+              className="hidden sm:block"
+              aria-hidden="true"
+            />
           </Link>
         </Button>
         <Button
           size="lg"
           variant="outline"
-          className="w-full rounded-full bg-card/70 px-6 sm:w-auto"
+          className="rounded-full bg-card/70 px-3.5 sm:px-6"
           asChild
         >
           <a href="#directory">Explore companies</a>
@@ -34,10 +34,10 @@ export function DirectoryActions() {
   }
 
   return (
-    <div className="flex flex-col items-center gap-3 sm:flex-row">
+    <div className="flex flex-wrap items-center gap-3">
       <Button
         size="lg"
-        className="w-full rounded-full px-6 shadow-lg shadow-primary/20 sm:w-auto"
+        className="rounded-full px-3.5 sm:px-6 shadow-lg shadow-primary/20"
         asChild
       >
         <Link href={isAuthenticated ? "/settings" : "/login"}>
@@ -49,7 +49,11 @@ export function DirectoryActions() {
           ) : (
             <>
               Join the community
-              <ArrowRight data-icon="inline-end" aria-hidden="true" />
+              <ArrowRight
+                data-icon="inline-end"
+                className="hidden sm:block"
+                aria-hidden="true"
+              />
             </>
           )}
         </Link>
@@ -57,7 +61,7 @@ export function DirectoryActions() {
       <Button
         size="lg"
         variant="outline"
-        className="w-full rounded-full bg-card/70 px-6 sm:w-auto"
+        className="rounded-full bg-card/70 px-3.5 sm:px-6"
         asChild
       >
         <a href="#directory">Explore companies</a>
