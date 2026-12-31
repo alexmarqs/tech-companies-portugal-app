@@ -11,6 +11,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useStartFeaturedCheckout } from "@/hooks/featured";
 import type { FeaturedOffer, FeaturedStatus } from "@/lib/api/featured";
 import {
@@ -27,33 +28,50 @@ import { toast } from "sonner";
 /**
  * What a placement gets and what it costs, then off to the provider's
  * checkout. Anyone can buy, signed in or not; a running placement is
- * extended by the days bought.
+ * extended by the days bought. Without a `status` yet, the price box holds its
+ * place with a skeleton, or offers a retry when it can't be loaded.
  */
 export const FeatureCompanyDialog = ({
   slug,
   companyName,
   status,
+  featuredUntil = null,
   trigger,
+  onOpenChange,
+  onRetry,
 }: {
   slug: string;
   companyName: string;
-  status: FeaturedStatus;
+  status: FeaturedStatus | undefined;
+  /** What the cached page knows, until the status arrives. */
+  featuredUntil?: string | null;
   trigger: ReactNode;
+  onOpenChange?: (open: boolean) => void;
+  /** Set when the status couldn't be loaded. */
+  onRetry?: () => void;
 }) => {
   const checkout = useStartFeaturedCheckout();
   const leaving = checkout.isPending || checkout.isSuccess;
-  const { offer, extendedOffer, paidUntil, soldOut } = status;
+  const isLoading = !status && !onRetry;
+  const isComplimentary = !!status?.complimentary;
+  // Featured for free: nothing to sell.
+  const offer = isComplimentary ? null : (status?.offer ?? null);
+  const extendedOffer = isComplimentary
+    ? null
+    : (status?.extendedOffer ?? null);
+  const paidUntil = status ? status.paidUntil : featuredUntil;
+  const soldOut = !!status?.soldOut && !isComplimentary;
   const [selectedDays, setSelectedDays] = useState<FeaturedOffer["days"]>(30);
   const selectedOffer =
     selectedDays === 90 ? (extendedOffer ?? offer) : (offer ?? extendedOffer);
-  const savings = getFeaturedSavings(status);
+  const savings = getFeaturedSavings({ offer, extendedOffer });
   const checkoutSoldOut = checkout.error?.details.some(
     ({ code }) => code === "featured_sold_out",
   );
   const capacityReached = soldOut || checkoutSoldOut;
 
   return (
-    <Dialog>
+    <Dialog onOpenChange={onOpenChange}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent>
         <DialogHeader>
@@ -78,7 +96,23 @@ export const FeatureCompanyDialog = ({
         </ul>
 
         <div className="rounded-xl border bg-muted/40 p-4">
-          {selectedOffer ? (
+          {isLoading ? (
+            <PriceSkeleton />
+          ) : !status ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-muted-foreground">
+                The price couldn&apos;t be loaded.
+              </p>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={onRetry}
+              >
+                Try again
+              </Button>
+            </div>
+          ) : selectedOffer ? (
             <>
               {offer && extendedOffer ? (
                 <fieldset disabled={leaving} className="space-y-2">
@@ -126,7 +160,9 @@ export const FeatureCompanyDialog = ({
             </>
           ) : (
             <p className="text-sm text-muted-foreground">
-              Featured placement isn&apos;t on sale right now.
+              {isComplimentary
+                ? `${companyName} is already featured, free of charge.`
+                : "Featured placement isn't on sale right now."}
             </p>
           )}
           {capacityReached && (
@@ -157,7 +193,7 @@ export const FeatureCompanyDialog = ({
           )}
         </div>
 
-        {selectedOffer && !soldOut && (
+        {(selectedOffer || isLoading) && !soldOut && (
           <p className="text-xs text-muted-foreground">
             One-time payment through Link.{" "}
             <a
@@ -215,3 +251,16 @@ export const FeatureCompanyDialog = ({
     </Dialog>
   );
 };
+
+/** The size of the two durations and the note under them, so nothing jumps. */
+const PriceSkeleton = () => (
+  <div>
+    <p className="sr-only">Loading the price…</p>
+    <Skeleton className="mb-2 h-5 w-32 bg-primary/10" />
+    <div className="space-y-2">
+      <Skeleton className="h-[2.875rem] rounded-lg bg-primary/10" />
+      <Skeleton className="h-[5.375rem] rounded-lg bg-primary/10 sm:h-[4.125rem]" />
+    </div>
+    <Skeleton className="mt-2 h-8 bg-primary/10" />
+  </div>
+);

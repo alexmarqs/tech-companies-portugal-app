@@ -9,7 +9,7 @@ import { CompanyMemberActions } from "@/components/companies/CompanyMemberAction
 import {
   ClaimCompanyStrip,
   FeatureCompanyButton,
-  FeatureCompanyButtonSkeleton,
+  FeaturedPaymentWatcher,
 } from "@/components/featured/CompanyCallouts";
 import { Container } from "@/components/ui/container";
 import {
@@ -172,16 +172,18 @@ export default async function CompanyPage({
                   slug={company.slug}
                   isClaimed={!!company.isClaimed}
                 />
-                {/* Reads `?featured=success` from the URL. */}
-                <Suspense
-                  fallback={
-                    isHandPicked ? null : <FeatureCompanyButtonSkeleton />
-                  }
-                >
+                {!isHandPicked && (
                   <FeatureCompanyButton
                     slug={company.slug}
                     name={company.name}
-                    isHandPicked={isHandPicked}
+                    featuredUntil={company.featuredUntil ?? null}
+                  />
+                )}
+                {/* Reads `?featured=success` from the URL. */}
+                <Suspense fallback={null}>
+                  <FeaturedPaymentWatcher
+                    slug={company.slug}
+                    name={company.name}
                   />
                 </Suspense>
                 <CopyUrlButton />
