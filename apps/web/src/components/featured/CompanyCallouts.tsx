@@ -5,15 +5,15 @@ import {
   useCompanyRelation,
 } from "@/components/companies/CompanyMemberActions";
 import { Button } from "@/components/ui/button";
-import { useGetFeaturedStatus } from "@/hooks/featured";
+import {
+  useGetFeaturedStatus,
+  usePrefetchFeaturedStatus,
+} from "@/hooks/featured";
 import { ArrowRight, BadgeCheck, Rocket } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { FeatureCompanyDialog } from "./FeatureCompanyDialog";
-
-/** How old the offer can be before opening the dialog asks again. */
-const REOPEN_REFRESH_MS = 5000;
 
 /**
  * The one paid action on a company page: a primary button in the card's
@@ -29,23 +29,12 @@ export const FeatureCompanyButton = ({
 }: {
   slug: string;
   name: string;
-  /** End of a paid placement, as far as the cached page knows. */
   featuredUntil: string | null;
 }) => {
-  const [shouldLoadOffer, setShouldLoadOffer] = useState(false);
-  const {
-    data: status,
-    dataUpdatedAt,
-    isError,
-    isFetching,
-    refetch,
-  } = useGetFeaturedStatus(slug, { enabled: shouldLoadOffer });
-  const load = () => setShouldLoadOffer(true);
-  const open = () => {
-    load();
-    // An extension just paid, or a spot just sold, shows up here.
-    if (status && Date.now() - dataUpdatedAt > REOPEN_REFRESH_MS) refetch();
-  };
+  const { data: status, isError } = useGetFeaturedStatus(slug, {
+    enabled: false,
+  });
+  const prefetchStatus = usePrefetchFeaturedStatus(slug);
   const paidUntil = status ? status.paidUntil : featuredUntil;
 
   return (
@@ -54,10 +43,14 @@ export const FeatureCompanyButton = ({
       companyName={name}
       status={status}
       featuredUntil={featuredUntil}
-      onOpenChange={(isOpen) => isOpen && open()}
-      onRetry={isError && !isFetching ? () => refetch() : undefined}
+      onOpenChange={(open) => open && prefetchStatus()}
+      onRetry={isError ? prefetchStatus : undefined}
       trigger={
-        <Button size="sm" onPointerEnter={load} onFocus={load}>
+        <Button
+          size="sm"
+          onPointerEnter={prefetchStatus}
+          onFocus={prefetchStatus}
+        >
           <Rocket />
           {paidUntil ? "Extend featured" : "Feature this company"}
         </Button>
