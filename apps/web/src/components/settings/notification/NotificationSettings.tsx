@@ -81,6 +81,12 @@ const PushNotificationsRow = () => {
   const { status, otherCount, enable, disable, disableEverywhere, isPending } =
     usePushNotifications();
 
+  // The switch moves at once, so it isn't greyed out while a change runs; a
+  // second change in that moment is ignored, or the two could cross.
+  const run = (action: () => Promise<unknown>) => {
+    if (!isPending) runWithToast(action);
+  };
+
   const renderControl = () => {
     if (status === "loading") return <Skeleton className="h-6 w-11" />;
     if (status === "on" || status === "off") {
@@ -88,10 +94,7 @@ const PushNotificationsRow = () => {
         <Switch
           aria-labelledby={PUSH_LABEL_ID}
           checked={status === "on"}
-          disabled={isPending}
-          onCheckedChange={(checked) =>
-            runWithToast(checked ? enable : disable)
-          }
+          onCheckedChange={(checked) => run(checked ? enable : disable)}
         />
       );
     }
@@ -120,8 +123,7 @@ const PushNotificationsRow = () => {
             type="button"
             variant="link"
             className="h-auto p-0 text-xs"
-            disabled={isPending}
-            onClick={() => runWithToast(disableEverywhere)}
+            onClick={() => run(disableEverywhere)}
           >
             Turn off everywhere
           </Button>

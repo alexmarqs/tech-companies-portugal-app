@@ -16,11 +16,21 @@ import {
   toStatus,
 } from "@/lib/push/status";
 import { getPushSupport } from "@/lib/push/support";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  type UseMutationOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 export type { PushNotificationsStatus };
 
 export const PUSH_STATE_QUERY_KEY = ["PUSH_NOTIFICATIONS_STATE"] as const;
+
+type OptimisticMutationOptions = Pick<
+  UseMutationOptions<void, Error, void, { previous: PushState | undefined }>,
+  "onMutate" | "onError" | "onSettled"
+>;
 
 const readPushState = async (isAuthenticated: boolean): Promise<PushState> => {
   const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
@@ -55,15 +65,37 @@ const readPushState = async (isAuthenticated: boolean): Promise<PushState> => {
  * Status for signed-out callers: `loading` while the session loads, then
  * `unsupported` / `needs-install` / `blocked` when they apply, else `off`.
  * No server call and no toast for them.
+ *
+ * Changes are optimistic: the cache shows the outcome at once, goes back if
+ * the change fails, and is refetched either way.
  */
 export const usePushNotifications = () => {
   const { userId, isAuthenticated, isLoading: isSessionLoading } = useSession();
   const queryClient = useQueryClient();
-  const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: PUSH_STATE_QUERY_KEY });
+  const queryKey = [...PUSH_STATE_QUERY_KEY, userId];
+
+  const optimistic = (
+    outcome: Partial<PushState>,
+  ): OptimisticMutationOptions => ({
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<PushState>(queryKey);
+      if (previous) {
+        queryClient.setQueryData<PushState>(queryKey, {
+          ...previous,
+          ...outcome,
+        });
+      }
+      return { previous };
+    },
+    onError: (_error, _variables, context) => {
+      queryClient.setQueryData(queryKey, context?.previous);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey }),
+  });
 
   const stateQuery = useQuery({
-    queryKey: [...PUSH_STATE_QUERY_KEY, userId],
+    queryKey,
     queryFn: () => readPushState(isAuthenticated),
     enabled: !isSessionLoading,
     // permission or another tab may have changed while this one was away
@@ -76,7 +108,7 @@ export const usePushNotifications = () => {
     mutationFn: async () => {
       const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
       if (!vapidPublicKey) throw new Error("Push notifications unavailable");
-      // first await, so the prompt opens inside the click (iOS needs that)
+      // before any slow await, so the prompt opens inside the click (iOS)
       const permission = await Notification.requestPermission();
       // dismissed or denied: a normal no-op, the refetch shows the new status
       if (permission !== "granted") return;
@@ -90,7 +122,11 @@ export const usePushNotifications = () => {
         throw error;
       }
     },
-    onSettled: refresh,
+    ...optimistic({
+      permission: "granted",
+      hasLocalSubscription: true,
+      thisBrowser: true,
+    }),
   });
 
   const disableMutation = useMutation({
@@ -100,7 +136,7 @@ export const usePushNotifications = () => {
       await deletePushSubscription(subscription.endpoint);
       await subscription.unsubscribe();
     },
-    onSettled: refresh,
+    ...optimistic({ hasLocalSubscription: false, thisBrowser: false }),
   });
 
   const disableEverywhereMutation = useMutation({
@@ -109,7 +145,11 @@ export const usePushNotifications = () => {
       const subscription = await getCurrentSubscription();
       await subscription?.unsubscribe();
     },
-    onSettled: refresh,
+    ...optimistic({
+      hasLocalSubscription: false,
+      thisBrowser: false,
+      otherCount: 0,
+    }),
   });
 
   return {
