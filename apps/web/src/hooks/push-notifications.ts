@@ -17,6 +17,7 @@ import {
 } from "@/lib/push/status";
 import { getPushSupport } from "@/lib/push/support";
 import {
+  type QueryKey,
   type UseMutationOptions,
   useMutation,
   useQuery,
@@ -27,9 +28,15 @@ export type { PushNotificationsStatus };
 
 export const PUSH_STATE_QUERY_KEY = ["PUSH_NOTIFICATIONS_STATE"] as const;
 
+type OptimisticContext = {
+  /** The account the change was made for, even if the session changes. */
+  queryKey: QueryKey;
+  previous: PushState | undefined;
+};
+
 type OptimisticMutationOptions = Pick<
-  UseMutationOptions<void, Error, void, { previous: PushState | undefined }>,
-  "onMutate" | "onError" | "onSettled"
+  UseMutationOptions<unknown, Error, void, OptimisticContext>,
+  "networkMode" | "onMutate" | "onError" | "onSettled"
 >;
 
 const readPushState = async (isAuthenticated: boolean): Promise<PushState> => {
@@ -74,9 +81,15 @@ export const usePushNotifications = () => {
   const queryClient = useQueryClient();
   const queryKey = [...PUSH_STATE_QUERY_KEY, userId];
 
+  const rollBack = (context: OptimisticContext | undefined) => {
+    if (context) queryClient.setQueryData(context.queryKey, context.previous);
+  };
+
   const optimistic = (
     outcome: Partial<PushState>,
   ): OptimisticMutationOptions => ({
+    // offline, fail and go back; the default would pause and look done
+    networkMode: "always",
     onMutate: async () => {
       await queryClient.cancelQueries({ queryKey });
       const previous = queryClient.getQueryData<PushState>(queryKey);
@@ -86,11 +99,9 @@ export const usePushNotifications = () => {
           ...outcome,
         });
       }
-      return { previous };
+      return { queryKey, previous };
     },
-    onError: (_error, _variables, context) => {
-      queryClient.setQueryData(queryKey, context?.previous);
-    },
+    onError: (_error, _variables, context) => rollBack(context),
     onSettled: () => queryClient.invalidateQueries({ queryKey }),
   });
 
@@ -105,19 +116,21 @@ export const usePushNotifications = () => {
   });
 
   const enableMutation = useMutation({
-    mutationFn: async () => {
+    /** Resolves to whether push was enabled. */
+    mutationFn: async (): Promise<boolean> => {
       const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
       if (!vapidPublicKey) throw new Error("Push notifications unavailable");
       // before any slow await, so the prompt opens inside the click (iOS)
       const permission = await Notification.requestPermission();
       // dismissed or denied: a normal no-op, the refetch shows the new status
-      if (permission !== "granted") return;
+      if (permission !== "granted") return false;
       try {
         const subscription = await subscribeThisBrowser(vapidPublicKey);
         await savePushSubscription(subscription.toJSON());
+        return true;
       } catch (error) {
         if (error instanceof DOMException && error.name === "NotAllowedError") {
-          return;
+          return false;
         }
         throw error;
       }
@@ -127,6 +140,9 @@ export const usePushNotifications = () => {
       hasLocalSubscription: true,
       thisBrowser: true,
     }),
+    onSuccess: (isEnabled, _variables, context) => {
+      if (!isEnabled) rollBack(context);
+    },
   });
 
   const disableMutation = useMutation({
